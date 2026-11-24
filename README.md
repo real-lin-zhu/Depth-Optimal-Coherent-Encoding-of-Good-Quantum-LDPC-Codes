@@ -1,6 +1,6 @@
 # Logarithmic-depth coherent encoding of quantum LDPC codes
 
-Lean 4 formalization of the endpoint and borrowed-work construction in
+Lean 4 formalization of 
 *Logarithmic-depth coherent encoding and thermal-state preparation of good
 quantum LDPC codes*. 
 
