@@ -2,11 +2,7 @@
 
 Lean 4 formalization of the endpoint and borrowed-work construction in
 *Logarithmic-depth coherent encoding and thermal-state preparation of good
-quantum LDPC codes*. The source revision is the manuscript's `main.tex`
-with SHA-256
-`647480e3520ad51ae61406b8a0790dc25f8fe33f2dea8258817231796ea37e0c`.
-The original research notes were used to cross-check the Fibonacci readout
-and the treatment of occupied work wires.
+quantum LDPC codes*. 
 
 ## Build and verify
 
