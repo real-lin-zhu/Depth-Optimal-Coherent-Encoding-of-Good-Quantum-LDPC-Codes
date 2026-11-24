@@ -1,0 +1,14 @@
+name = "QLDPCEncoding"
+defaultTargets = ["QLDPCEncoding"]
+
+[leanOptions]
+autoImplicit = false
+pp.unicode.fun = true
+
+[[require]]
+name = "QEC"
+git = "https://github.com/QudeLeap/Lean-QECert.git"
+rev = "e95846eab535f43a0454451d63516646bf5e462b"
+
+[[lean_lib]]
+name = "QLDPCEncoding"
