@@ -64,6 +64,11 @@ def padLine (s : Finset A) : Line s G →ₗ[Bit] Line A G where
 @[simp] theorem padLine_apply (s : Finset A) (x : Line s G) (a : A) (g : G) :
     padLine s x (a, g) = if h : a ∈ s then x (⟨a, h⟩, g) else 0 := rfl
 
+@[simp] theorem selectLine_padLine (s : Finset A) (x : Line s G) :
+    selectLine s (padLine s x) = x := by
+  funext ⟨a, g⟩
+  simp [a.property]
+
 theorem transpose_selectLine (s : Finset A) :
     transpose (selectLine (G := G) s) = padLine s := by
   classical

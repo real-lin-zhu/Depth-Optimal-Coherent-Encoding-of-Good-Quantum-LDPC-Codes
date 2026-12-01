@@ -1,0 +1,25 @@
+name: Lean
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
+        with:
+          auto-config: false
+          build: true
+          use-mathlib-cache: true
+          use-github-cache: false
+      - name: Check the circuit and audit proof axioms
+        run: lake env lean Checks.lean
+      - name: Check the dependency lock
+        run: git diff --exit-code -- lean-toolchain lake-manifest.json

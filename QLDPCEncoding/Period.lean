@@ -65,9 +65,9 @@ theorem matrix_period_of_reduction
 
 end CayleyHamilton
 
-section GroupAlgebra
+section Augmentation
 
-variable {E : Type*} [CommGroup E]
+variable {E : Type*} [Monoid E]
 
 /-- Sum of the binary coefficients in a group algebra. -/
 noncomputable def augmentation : MonoidAlgebra Bit E →ₐ[Bit] Bit :=
@@ -76,6 +76,12 @@ noncomputable def augmentation : MonoidAlgebra Bit E →ₐ[Bit] Bit :=
 @[simp] theorem augmentation_of (g : E) :
     augmentation (MonoidAlgebra.of Bit E g) = 1 := by
   simp [augmentation, MonoidAlgebra.of]
+
+end Augmentation
+
+section ElementaryAbelian
+
+variable {E : Type*} [CommGroup E]
 
 theorem elementary_square (he : ∀ g : E, g ^ 2 = 1) (x : MonoidAlgebra Bit E) :
     x ^ 2 = (augmentation x ^ 2 : Bit) • (1 : MonoidAlgebra Bit E) := by
@@ -104,6 +110,6 @@ theorem elementary_abelian_period {ι : Type*} [Fintype ι] [DecidableEq ι]
   exact matrix_period_of_reduction augmentation.toRingHom
     (augmentation_square_zero he) K hred j hj
 
-end GroupAlgebra
+end ElementaryAbelian
 
 end QLDPCEncoding

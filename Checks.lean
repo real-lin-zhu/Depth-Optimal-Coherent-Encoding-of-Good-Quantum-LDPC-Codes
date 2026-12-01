@@ -16,6 +16,9 @@ open Lean in
 run_cmd do
   let allowed := [`propext, `Classical.choice, `Quot.sound]
   let root : Name := `QLDPCEncoding
+  let mainTheorem : Name := `QLDPCEncoding.CongruenceSeed.SLThreeAddress.exists_countedCompiledNativeFamily
+  unless (← getEnv).contains mainTheorem do
+    throwError "Main encoding theorem {mainTheorem} is missing."
   let mut audited : Nat := 0
   for (name, _) in (← getEnv).constants.toList do
     if root.isPrefixOf name then

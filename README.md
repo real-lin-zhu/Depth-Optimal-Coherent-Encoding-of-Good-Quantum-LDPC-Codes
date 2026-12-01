@@ -1,15 +1,47 @@
-# Logarithmic-depth coherent encoding of quantum LDPC codes
+# Exact encoding for good quantum LDPC codes
 
-Lean 4 formalization of 
-*Logarithmic-depth coherent encoding and thermal-state preparation of good
-quantum LDPC codes*. 
+This Lean 4 project formalizes **Exact encoding on the code block**, the main
+theorem of *Logarithmic-depth coherent encoding and thermal-state preparation of
+good quantum LDPC codes*.
+
+For every fixed target rate `0 < R < 1`, the theorem constructs an unbounded
+family of binary CSS codes with `k ≥ Rn`, distance proportional to `n`, and
+bounded check weight and combined qubit degree. The exact, measurement-free
+encoder uses only the `n` code qubits, with `k` arbitrary inputs and `n − k`
+qubits initialized to `|0⟩`. It uses `O(n log n)` Hadamard and CNOT gates in
+`O(log n)` depth with unrestricted pair connectivity.
+
+One choice of fixed local data works at every congruence level. The compiler
+emits the original X and Z check supports, the Hadamard sites, and the CNOT
+layers of that encoder. Lean verifies the binary output and bounds the listing
+by `O(n (log n)^8)` counted bit operations, including preparation of the
+level-dependent data.
+
+## Lean theorem
+
+```lean
+import QLDPCEncoding.CongruenceCertifiedListing
+
+#check QLDPCEncoding.CongruenceSeed.SLThreeAddress.exists_countedCompiledNativeFamily
+```
+
+The theorem packages the code family, exact circuit, resource bounds, and
+counted listing for the same fixed data.
+[CongruenceCertifiedListing.lean](QLDPCEncoding/CongruenceCertifiedListing.lean)
+
+- The rate, distance, check bounds, and on-block encoder use the literal native
+  CSS checks. [GoodNativeLogarithmicCode.lean](QLDPCEncoding/GoodNativeLogarithmicCode.lean) ·
+  [NativeLogarithmicEncoding.lean](QLDPCEncoding/NativeLogarithmicEncoding.lean)
+- The compiled gate lists encode into the same signed code space and meet the
+  uniform gate and depth bounds. [CompiledCongruenceNativeFamily.lean](QLDPCEncoding/CompiledCongruenceNativeFamily.lean) ·
+  [CongruenceCompilerResources.lean](QLDPCEncoding/CongruenceCompilerResources.lean)
+- The counted compiler produces a binary listing of those checks and layers.
+  [CongruenceIndexedListingWork.lean](QLDPCEncoding/CongruenceIndexedListingWork.lean)
 
 ## Build and verify
 
-Install [Elan](https://github.com/leanprover/elan) and run these commands
-from the repository root. Elan selects the Lean version in
-[`lean-toolchain`](lean-toolchain), and Lake reads the dependency revisions
-from [`lake-manifest.json`](lake-manifest.json).
+Install Elan and run these commands from the repository root.
+[Elan](https://github.com/leanprover/elan)
 
 ```sh
 lake exe cache get
@@ -17,47 +49,27 @@ lake build
 lake env lean Checks.lean
 ```
 
-The first build compiles the imported Lean-QECert modules. The Mathlib cache
-avoids rebuilding their Mathlib dependencies. [`Checks.lean`](Checks.lean)
-evaluates the inverse circuit on every one-bit input, target and work state,
-and audits exported declarations for dependencies on axioms beyond Lean's
-standard three. The [GitHub Actions workflow](.github/workflows/lean.yml)
-runs the same checks.
+The toolchain and dependency revisions are pinned. The checks confirm the
+main theorem is available, evaluate the one-bit inverse circuit, and audit
+project declarations for axioms beyond Lean's standard three.
+[Toolchain](lean-toolchain) · [Dependency lock](lake-manifest.json) ·
+[GitHub Actions](.github/workflows/lean.yml)
 
-```lean
-import QLDPCEncoding
+## Manuscript and dependencies
 
-#check QLDPCEncoding.CNOTProgram.run_inverseAdder_exact
-#check QLDPCEncoding.paired_inverse_addition
-#check QLDPCEncoding.SeparatedEndpoints.encode_range
-#check QLDPCEncoding.gibbs_syndrome_bernoulli
-```
+The formalization follows the revised manuscript `main.tex` with SHA-256
+`907a2f3e86934dd26d17feda77b3d61ca86a25a2b8fb5da3406d2d5d37e29d28`.
+The proof index also records the supplementary developments.
+[Proof index](COVERAGE.md)
 
-## Manuscript coverage
+Lean-QECert provides the binary code, stabilizer, and quantum state
+foundations. Cite Keming He, Jiahan Chen, Enji Xiong, Zhongyi Ni, Lei Zhang,
+and Xin Wang, *QECert: Formal Foundations for Quantum Error-Correction Theory
+in Lean*. [Lean-QECert 0.1.0](https://github.com/QudeLeap/Lean-QECert/tree/e95846eab535f43a0454451d63516646bf5e462b) ·
+[QECert paper](https://arxiv.org/abs/2611.05047)
 
-| Manuscript result | Lean declarations and scope |
-| --- | --- |
-| Labelled faces and endpoint normalization (`sec:end`, `prop:rank`) | [`LabelledFaces.lean`](QLDPCEncoding/LabelledFaces.lean) defines the four views, inverse labels and regular line endpoint maps. [`Endpoints.lean`](QLDPCEncoding/Endpoints.lean) derives the systematic shear, endpoint surjectivity and free-coordinate completion from a normalized pivot. |
-| Endpoint factorization (`prop:grid`) | [`Lines.lean`](QLDPCEncoding/Lines.lean) proves opposite lifts commute when their address blocks commute. [`Factorization.lean`](QLDPCEncoding/Factorization.lean) transports each check term through the shared-address change of basis. [`GridCode.lean`](QLDPCEncoding/GridCode.lean) obtains the signed Lean-QECert CSS code normal form from separated endpoints and cross-commutation. [`Coordinates.lean`](QLDPCEncoding/Coordinates.lean) counts the free sites. [`Encoder.lean`](QLDPCEncoding/Encoder.lean) composes the initialization isometry with the inverse change of basis and proves that its image is the entire signed code space. |
-| Dyadic period (`thm:inverse`) | [`Period.lean`](QLDPCEncoding/Period.lean) proves the twice-the-matrix-size nilpotence bound from nilpotence after augmentation in an elementary-abelian group algebra. The matrix representing the subgroup action is supplied as input. |
-| Inverse addition and circuit counts (`thm:inverse`, `sec:circuit-counts`) | [`BorrowedInverse.lean`](QLDPCEncoding/BorrowedInverse.lean) proves the dyadic lower-left block identity and the two-pass cancellation. [`CompileInverse.lean`](QLDPCEncoding/CompileInverse.lean) generates CNOT matchings, proves their exact action and counts gates and layers from the supplied sparse matchings. [`PairedLines.lean`](QLDPCEncoding/PairedLines.lean) embeds borrowed wires into the other physical line and proves the two-batch update. [`CoherentInverse.lean`](QLDPCEncoding/CoherentInverse.lean) proves equality to the ideal shear on a joint Hilbert space with arbitrary reference inputs. |
-| Support growth (Introduction) | [`LightCone.lean`](QLDPCEncoding/LightCone.lean) proves the doubling bound for a partner-per-layer light cone and the resulting `Nat.clog 2 d` bound when the output support has size at least `d`. |
-| Distance and recovery (`lem:incidence`, `eq:dist`, `eq:residual`) | [`Incidence.lean`](QLDPCEncoding/Incidence.lean) derives the charged global estimate from the two walk-mixing bounds. It proves the stated relative-distance coefficient from a minimum-line witness and the sequential stopped-decoder residual bound from its budget and readout inequalities. [`Distance.lean`](QLDPCEncoding/Distance.lean) combines the two sector witnesses using Lean-QECert's semantic stabilizer distance. |
-| Thermal syndrome weights (`thm:thermal`) | [`Thermal.lean`](QLDPCEncoding/Thermal.lean) derives independent Bernoulli weights for the actual Lean-QECert Gibbs syndrome projectors when the two literal check maps are surjective. For a check with violation energy `c`, the bit parameter is `β * c`. The Lean-QECert Hamiltonian assigns gap `2` to each row. |
+The CNOT address comparison uses `QuantumAlg.Core.Base.WireAddress`.
+[Lean-QuantumAlg, pinned revision](https://github.com/QudeLeap/Lean-QuantumAlg/tree/971dc8be8a153a116b6d7cd748f984d545861b00)
 
-The formalization is a verified development of the finite construction and
-its algebraic estimates. The full existence theorem at arbitrary target
-rate requires the explicit expanding family, the augmentation-to-native-pivot
-construction, and the product-expansion and geometric hypotheses of the
-distance proof. The uniform gate-listing algorithm and full circuit assembly,
-the decoder algorithms, the native thermal circuit and its depth guarantees,
-passive thermalization, and the inverse-width and recursion obstructions
-remain outside the checked development. The manuscript's family has an
-`O(n log n)` gate bound, and the linear-size question remains open.
-
-## Dependency and citation
-
-This project imports [Lean-QECert 0.1.0](https://github.com/QudeLeap/Lean-QECert/tree/e95846eab535f43a0454451d63516646bf5e462b).
-For the library foundations, cite Keming He, Jiahan Chen, Enji Xiong, Zhongyi Ni,
-Lei Zhang, and Xin Wang, [*QECert: Formal Foundations for Quantum
-Error-Correction Theory in Lean*](https://arxiv.org/abs/2611.05047).
+The trace-distance development draws on Lean-QIT's variational treatment.
+[Lean-QIT 0.2.0](https://github.com/QuAIR/Lean-QIT/tree/a081b343123a6262b0fa4371d3fec7386757ff88)

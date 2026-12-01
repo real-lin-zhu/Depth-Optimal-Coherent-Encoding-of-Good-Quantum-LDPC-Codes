@@ -21,6 +21,45 @@ def boltzmannBit (t : ℝ) (b : Bit) : ℝ := if b ≠ 0 then Real.exp (-t) else
 /-- Probability of a single check violation at gap parameter (t). -/
 def violationProbability (t : ℝ) : ℝ := (1 + Real.exp t)⁻¹
 
+theorem violationProbability_antitone : Antitone violationProbability := by
+  intro a b hab
+  unfold violationProbability
+  rw [inv_le_inv₀ (by positivity) (by positivity)]
+  linarith only [Real.exp_le_exp.mpr hab]
+
+theorem nativeThermalBitProbability_le {β n m : ℝ} (hβ : 0 ≤ β) (hm : 0 < m) (hmn : m ≤ n) :
+    violationProbability (β * n / (2 * m)) ≤ violationProbability (β / 2) := by
+  apply violationProbability_antitone
+  apply (le_div_iff₀ (by positivity : 0 < 2 * m)).mpr
+  calc
+    β / 2 * (2 * m) = β * m := by ring
+    _ ≤ β * n := mul_le_mul_of_nonneg_left hmn hβ
+
+/-- A fixed inverse temperature suffices for the manuscript's energy
+threshold at every block length with positive native check counts. -/
+theorem exists_nativeThermalThreshold (ε η : ℝ) (h : η < ε) :
+    ∃ β₀ : ℝ, 0 ≤ β₀ ∧ ∀ β ≥ β₀, ∀ n mX mZ : ℝ,
+      0 < mX → mX ≤ n → 0 < mZ → mZ ≤ n →
+      (violationProbability (β * n / (2 * mX)) + violationProbability (β * n / (2 * mZ))) / 2 + η < ε := by
+  let a := ε - η
+  have ha : 0 < a := sub_pos.mpr h
+  let β₀ := 2 * Real.log (1 + a⁻¹)
+  have hz : 0 ≤ β₀ := mul_nonneg (by norm_num) (Real.log_nonneg (le_add_of_nonneg_right (inv_nonneg.mpr ha.le)))
+  have hp : violationProbability (β₀ / 2) < a := by
+    have he : β₀ / 2 = Real.log (1 + a⁻¹) := by unfold β₀; ring
+    rw [violationProbability, he, Real.exp_log (by positivity)]
+    apply (inv_lt_iff_one_lt_mul₀ (by positivity : 0 < 1 + (1 + a⁻¹))).mpr
+    have ha' : a * a⁻¹ = 1 := mul_inv_cancel₀ ha.ne'
+    nlinarith only [ha, ha']
+  refine ⟨β₀, hz, ?_⟩
+  intro β hβ n mX mZ hx hxn hz' hzn
+  have hb : violationProbability (β / 2) ≤ violationProbability (β₀ / 2) :=
+    violationProbability_antitone (div_le_div_of_nonneg_right hβ (by norm_num))
+  have hX := (nativeThermalBitProbability_le (hz.trans hβ) hx hxn).trans hb
+  have hZ := (nativeThermalBitProbability_le (hz.trans hβ) hz' hzn).trans hb
+  dsimp only [a] at hp
+  linarith only [hX, hZ, hp]
+
 def syndromeBitProbability (t : ℝ) (b : Bit) : ℝ :=
   if b = 0 then 1 - violationProbability t else violationProbability t
 

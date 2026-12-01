@@ -15,7 +15,8 @@ variable {I J : Type} [DecidableEq J]
 
 abbrev Wires (I J : Type) := I ⊕ (J ⊕ (J ⊕ J))
 
-private def stateEquiv : Bits (Wires I J) ≃ WorkState I J where
+/-- The four register words, read at their physical wire labels. -/
+def stateEquiv : Bits (Wires I J) ≃ WorkState I J where
   toFun x := (fun i => x (.inl i), fun j => x (.inr (.inl j)),
     fun j => x (.inr (.inr (.inl j))), fun j => x (.inr (.inr (.inr j))))
   invFun w := Sum.elim w.1 (Sum.elim w.2.1 (Sum.elim w.2.2.1 w.2.2.2))

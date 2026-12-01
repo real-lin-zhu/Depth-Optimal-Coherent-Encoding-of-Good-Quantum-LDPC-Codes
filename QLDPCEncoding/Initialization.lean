@@ -155,7 +155,8 @@ theorem prepareCoordinates_fixed (S T : Set ι) (h : Disjoint S T)
       exact initializedKet_z S T h w z hz
     exact DFunLike.congr_fun he ψ
 
-private def supportedOnEquiv (S : Set ι) : supportedOn S ≃ₗ[Bit] Bits S := by
+/-- Restrict to the selected sites, with zero extension as the inverse. -/
+def supportedOnEquiv (S : Set ι) : supportedOn S ≃ₗ[Bit] Bits S := by
   classical
   exact {
     toFun := fun w i => w.val i.val
