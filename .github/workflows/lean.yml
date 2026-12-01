@@ -13,6 +13,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Free disk space for the Lean build
+        if: runner.environment == 'github-hosted'
+        shell: bash
+        run: |
+          df -h "$GITHUB_WORKSPACE"
+          # Lean and the unpacked Mathlib cache need space on this runner.
+          sudo rm -rf -- /usr/local/lib/android/sdk /usr/share/dotnet
+          df -h "$GITHUB_WORKSPACE"
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
         with:
           auto-config: false
