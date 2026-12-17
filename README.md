@@ -2,6 +2,8 @@
 
 Lean 4 formalisation of the manuscript. [Coverage](COVERAGE.md) maps the twenty numbered results before the appendices to Lean declarations and their hypotheses.
 
+This formalisation builds on [Lean-QECert](https://github.com/QudeLeap/Lean-QECert) by QudeLeap. We use its Lean definitions and theorems for CSS codes, syndrome measurements, Gibbs states and quantum Tanner codes. The project pins Lean-QECert to [commit `e95846e`](https://github.com/QudeLeap/Lean-QECert/commit/e95846eab535f43a0454451d63516646bf5e462b).
+
 ## What is proved
 
 * [ExtensionTower.lean](QLDPCEncoding/ExtensionTower.lean) proves `ExpandingTowerLevel.freeFamily` for the manuscript’s truncated free-algebra seed. Given an inverse-paired generator list with the stated uniform displacement estimate, the construction gives unbounded block lengths at any fixed positive extension height and target rate strictly between zero and one. The family includes code parameters, exact encoding, noisy-syndrome recovery, exact Gibbs preparation and low-temperature depth lower bounds.
