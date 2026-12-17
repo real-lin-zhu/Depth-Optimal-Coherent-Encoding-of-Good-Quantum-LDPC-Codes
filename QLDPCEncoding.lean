@@ -24,6 +24,11 @@ import QLDPCEncoding.NativeThermalPreparation
 import QLDPCEncoding.OrderedTranslationGates
 import QLDPCEncoding.QuotientPeriod
 import QLDPCEncoding.SingleSyndrome
+import QLDPCEncoding.DecoderLowerBound
+import QLDPCEncoding.CSSColdGibbsDepth
+import QLDPCEncoding.CSSEncoderExtensionCircuit
+import QLDPCEncoding.EncoderDepth
+import QLDPCEncoding.InitialBudget
 import QLDPCEncoding.SliceBasis
 import QLDPCEncoding.SparseTranslationWork
 import QLDPCEncoding.UniformSystematicPivots

@@ -54,20 +54,16 @@ private theorem charge (s : Finset I) (N : I → Finset A) (w : ℕ)
       rw [← sum_filter, sum_const, smul_eq_mul]
       exact Nat.mul_le_mul_right _ (hw a)
 
-/-- Proposition 1. The logical quotient is given by any surjective linear map
-on the kernel. The first bound applies in particular to minimum-weight columns.
-Both inequalities are stated without division. -/
-theorem bounds (H : Bits I →ₗ[Bit] Bits A) (π : H.ker →ₗ[Bit] L)
-    (hπ : Function.Surjective π) (d q w : ℕ) (hd : 1 < d)
+/-- Proposition 2.1, with the row-weight bound cleared from the denominator.
+The logical quotient is any surjective linear map on the kernel. -/
+theorem rightInverse_density (H : Bits I →ₗ[Bit] Bits A) (π : H.ker →ₗ[Bit] L)
+    (hπ : Function.Surjective π) (d w : ℕ)
     (hDist : ∀ x : H.ker, π x ≠ 0 → d ≤ HammingWeight x.val)
     (T : Bits A →ₗ[Bit] Bits I) (ht : ∀ x, H (T x) = x)
-    (hq : ∀ i, HammingWeight (H (Pi.single i 1)) ≤ q)
     (hw : ∀ a, (univ.filter fun i => a ∈ hammingSupport (H (Pi.single i 1))).card ≤ w) :
-    let μ := fun a => HammingWeight (T (Pi.single a 1))
-    Module.finrank Bit L ≤ w * (univ.filter fun a => d - 1 ≤ q * μ a).card ∧
-    Module.finrank Bit L * (d - 1) ≤ w * ∑ a, μ a := by
+    Module.finrank Bit L * (d - 1) ≤ w * ∑ a, HammingWeight (T (Pi.single a 1)) := by
   classical
-  intro μ
+  let μ := fun a => HammingWeight (T (Pi.single a 1))
   let P := (LinearMap.id + T.comp H).codRestrict H.ker (by
     intro x
     simp [LinearMap.mem_ker, ht, binary_add_self])
@@ -99,57 +95,9 @@ theorem bounds (H : Bits I →ₗ[Bit] Bits A) (π : H.ker →ₗ[Bit] L)
     rw [he] at h1
     exact le_trans (by omega : d - 1 ≤ HammingWeight (∑ a ∈ N i, T (Pi.single a 1)))
       (HammingWeight_finset_sum_le _ _)
-  constructor
-  · let v := fun a => if d - 1 ≤ q * μ a then 1 else 0
-    have h : ∀ i ∈ s, 1 ≤ ∑ a ∈ N i, v a := by
-      intro i hi
-      have hex : ∃ a ∈ N i, d - 1 ≤ q * μ a := by
-        by_contra! h
-        have hc := col i hi
-        have hn : (N i).Nonempty := by
-          by_contra he
-          rw [not_nonempty_iff_eq_empty.mp he, sum_empty] at hc
-          omega
-        obtain ⟨a, ha, hmax⟩ := exists_max_image (N i) μ hn
-        have hu : ∑ b ∈ N i, μ b ≤ q * μ a := by
-          calc
-            _ ≤ ∑ _b ∈ N i, μ a := sum_le_sum hmax
-            _ = (N i).card * μ a := by simp
-            _ ≤ _ := Nat.mul_le_mul_right _ (hq i)
-        exact (h a ha).not_ge (hc.trans hu)
-      obtain ⟨a, ha, he⟩ := hex
-      simpa only [v, if_pos he] using (single_le_sum (f := v) (fun _ _ => Nat.zero_le _) ha)
-    have hc := (sum_le_sum h).trans (charge s N w hw v)
-    simp only [v, ← card_filter, sum_const, smul_eq_mul, mul_one] at hc
-    exact hk.trans hc
-  · have hc := (sum_le_sum col).trans (charge s N w hw μ)
-    rw [sum_const, smul_eq_mul] at hc
-    exact (Nat.mul_le_mul_right _ hk).trans hc
-
-/-- Choose all lightest preimages simultaneously and extend linearly. -/
-theorem minimumSection (H : Bits I →ₗ[Bit] Bits A) (hs : Function.Surjective H) :
-    ∃ T : Bits A →ₗ[Bit] Bits I, (∀ x, H (T x) = x) ∧
-      ∀ a (x : Bits I), H x = Pi.single a 1 →
-        HammingWeight (T (Pi.single a 1)) ≤ HammingWeight x := by
-  classical
-  have ex (a : A) : ∃ v : Bits I, H v = Pi.single a 1 ∧
-      ∀ x, H x = Pi.single a 1 → HammingWeight v ≤ HammingWeight x := by
-    let S := univ.filter fun x => H x = Pi.single a 1
-    obtain ⟨x, hx⟩ := hs (Pi.single a 1)
-    obtain ⟨v, hv, hm⟩ := exists_min_image S HammingWeight
-      ⟨x, mem_filter.mpr ⟨mem_univ _, hx⟩⟩
-    exact ⟨v, (mem_filter.mp hv).2, fun y hy => hm y (mem_filter.mpr ⟨mem_univ _, hy⟩)⟩
-  choose v hv hmin using ex
-  let T := (Pi.basisFun Bit A).constr Bit v
-  have he (a : A) : T (Pi.single a 1) = v a := by
-    simpa only [Pi.basisFun_apply] using (Pi.basisFun Bit A).constr_basis Bit v a
-  have ht : H.comp T = LinearMap.id := by
-    apply (Pi.basisFun Bit A).ext
-    intro i
-    rw [Pi.basisFun_apply, LinearMap.comp_apply, he, hv, LinearMap.id_apply]
-  refine ⟨T, fun x => LinearMap.congr_fun ht x, fun a x hx => ?_⟩
-  rw [he]
-  exact hmin a x hx
+  have hc := (sum_le_sum col).trans (charge s N w hw μ)
+  rw [sum_const, smul_eq_mul] at hc
+  exact (Nat.mul_le_mul_right _ hk).trans hc
 
 end
 end QLDPCEncoding.SingleSyndrome
