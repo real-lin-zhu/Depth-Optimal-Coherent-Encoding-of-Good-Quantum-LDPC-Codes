@@ -1,5 +1,7 @@
 import QLDPCEncoding.BoundedArityCircuitMeasurement
-import QLDPCEncoding.CSSPreparationDepth
+import QLDPCEncoding.BinaryFourierFactorization
+import QLDPCEncoding.CSSLogicalPair
+import QLDPCEncoding.CSSLowEnergySpread
 
 /-!
 # Low-energy and thermal preparation at bounded gate arity
@@ -10,6 +12,28 @@ namespace QLDPCEncoding
 open QEC.Coding QEC.Coding.CSSGibbs QEC.Coding.PauliSymplectic QEC.Coding.StabilizerCode QEC.Semantics
 
 noncomputable section
+
+def binaryFourierReadout : QubitProductReadout where
+  basis _ := binaryFourierBasis
+  factorizes := binaryFourierBasis_factorizes
+
+/-- The variance estimate with any arity bound gives an explicit
+logarithmic depth lower bound at a linear soundness radius. -/
+theorem log_depth_of_linear_radius_arity (n depth arity : ℕ) (a radius : ℝ)
+    (hn : 0 < n) (ha : 0 < a) (hr : a * n ≤ radius)
+    (hvar : radius ^ 2 / 64 ≤ (arity ^ (3 * depth) * n : ℕ)) :
+    Real.log (a ^ 2 * (n : ℝ) / 64) ≤ 3 * (depth : ℝ) * Real.log arity := by
+  have hnr : 0 < (n : ℝ) := by exact_mod_cast hn
+  have hvar' : radius ^ 2 / 64 ≤ (arity : ℝ) ^ (3 * depth) * (n : ℝ) := by exact_mod_cast hvar
+  have hsq : (a * n) ^ 2 ≤ radius ^ 2 := (sq_le_sq₀ (by positivity) ((by positivity : 0 ≤ a * (n : ℝ)).trans hr)).mpr hr
+  have hmul : (a ^ 2 * (n : ℝ) / 64) * (n : ℝ) ≤ (arity : ℝ) ^ (3 * depth) * (n : ℝ) := by
+    calc
+      _ = (a * (n : ℝ)) ^ 2 / 64 := by ring
+      _ ≤ radius ^ 2 / 64 := div_le_div_of_nonneg_right hsq (by norm_num)
+      _ ≤ _ := hvar'
+  have hlog := Real.log_le_log (by positivity : 0 < a ^ 2 * (n : ℝ) / 64)
+    (le_of_mul_le_mul_right hmul hnr)
+  simpa only [Real.log_pow, Nat.cast_mul, Nat.cast_ofNat] using hlog
 
 variable {I κZ κX : Type} [Fintype I] [DecidableEq I]
   [Fintype κZ] [DecidableEq κZ] [Nonempty κZ] [Fintype κX] [DecidableEq κX] [Nonempty κX]

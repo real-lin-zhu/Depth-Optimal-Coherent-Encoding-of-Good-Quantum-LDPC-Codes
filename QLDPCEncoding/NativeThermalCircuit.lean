@@ -2,6 +2,7 @@ import QLDPCEncoding.NativeCoherentGibbs
 import QLDPCEncoding.NativeExtractionCircuit
 import QLDPCEncoding.NativePauliWriteCircuit
 import QLDPCEncoding.HadamardInitialization
+import QLDPCEncoding.SystematicEncodingCircuit
 
 /-!
 # The scheduled native syndrome write and erase
@@ -54,11 +55,12 @@ theorem nativeSyndromeInput_card : Fintype.card Σs + Fintype.card Λ = Fintype.
   exact Nat.pow_right_injective (by decide : (2 : ℕ) ≤ 2) h
 
 include P Q KA KB in
-theorem nativeScheduledCleanWires_le : Fintype.card Flags ≤ 10 * Fintype.card (Face A B G) := by
+theorem nativeScheduledCleanWires_le : Fintype.card Flags ≤ (10+2*Fintype.card A+2*Fintype.card B) * Fintype.card (Face A B G) := by
   have hg := nativePauliWrite_workspace_le P Q
   have hm := nativeSyndromeInput_card P Q KA KB
   change Fintype.card (Σs ⊕ (Face A B G ⊕ W)) ≤ _
   rw [@Fintype.card_sum Σs (Face A B G ⊕ W) _ _, @Fintype.card_sum (Face A B G) W _ _]
+  simp only [add_mul] at hg ⊢
   omega
 
 private def flagInputPlacement : Σs ↪ Flags := ⟨Sum.inl, Sum.inl_injective⟩

@@ -29,11 +29,11 @@ theorem exists_uniform_nativeLocalFamily_of_seeds
     (hinv : ∀ t i, s t (inv i) = (s t i)⁻¹) (hG : ∀ t, IsPGroup 2 (H t))
     {seedNorm : ℝ} (hseed0 : 0 ≤ seedNorm) (hseed1 : seedNorm < 1)
     (hseed : ∀ t, WalkNormBound (fun i => Equiv.mulRight (s t i)) seedNorm)
-    (R : ℝ) (hR : 0 < R) (hR1 : R < 1) :
+    (minDegree : ℕ) (R : ℝ) (hR : 0 < R) (hR1 : R < 1) :
     ∃ (k₀ : ℕ) (P : Bits (AmplifiedSeedLabel I k₀) →ₗ[Bit] Bits (AmplifiedSeedCheck I k₀)) (k₁ m r : ℕ),
       let B := ExtensionPairIndex I k₀ k₁ m
       ∃ (F J : Matrix (Fin r) (Bool × B) Bit) (rho lam : ℝ),
-        0 < r ∧ 2 * r < Fintype.card (Bool × B) ∧
+        minDegree ≤ Fintype.card (Bool × B) ∧ 0 < r ∧ 2 * r < Fintype.card (Bool × B) ∧
         R ≤ (1 - 2 * (r : ℝ) / Fintype.card (Bool × B)) ^ 2 ∧
         0 < rho ∧ 0 ≤ lam ∧ lam < rho ^ 2 / (rho + 4) ∧
         0 < spectralMargin (rho / 2) lam ∧ NativeProductExpansionEvent rho (F, J) ∧
@@ -49,7 +49,8 @@ theorem exists_uniform_nativeLocalFamily_of_seeds
             Function.Surjective (augmentedEndpointStack L J).mulVec ∧
             WalkNormBound (fun i => Equiv.mulRight (L.generator i)) lam ∧
             WalkNormBound (fun i => Equiv.mulLeft (L.generator i)) lam := by
-  obtain ⟨rho, hrho, N, hLocal⟩ := exists_uniform_localData_at_rate R hR hR1
+  obtain ⟨rho, hrho, N₀, hLocal⟩ := exists_uniform_localData_at_rate R hR hR1
+  let N := N₀ + minDegree
   let a := rho / 2
   let lam := a ^ 2 / (2 * (a + 4))
   have ha : 0 < a := half_pos hrho
@@ -80,12 +81,12 @@ theorem exists_uniform_nativeLocalFamily_of_seeds
     rw [hn]
     exact (show N ≤ 2 * (N + 1) by omega).trans (Nat.le_mul_of_pos_right _ (Nat.pow_pos Fintype.card_pos))
   let r := ⌊((1 - Real.sqrt (max R (1 / 4))) / 2) * (Fintype.card (Bool × B) : ℝ)⌋₊
-  obtain ⟨hr, hroom, hrate, F, J, hF, hJ, hExp⟩ := hLocal B hLarge
+  obtain ⟨hr, hroom, hrate, F, J, hF, hJ, hExp⟩ := hLocal B ((Nat.le_add_right N₀ minDegree).trans hLarge)
   have hdim : 2 * r < Fintype.card (Bool × B) := by
     rw [Fintype.card_prod, Fintype.card_bool]
     change r + 3 ≤ Fintype.card B at hroom
     omega
-  refine ⟨k₀, P, k₁, N, r, F, J, rho, lam, hr, hdim, hrate, hrho, hlam.le, hgap, hGamma, hExp, ?_⟩
+  refine ⟨k₀, P, k₁, N, r, F, J, rho, lam, (Nat.le_add_left minDegree N₀).trans hLarge, hr, hdim, hrate, hrho, hlam.le, hgap, hGamma, hExp, ?_⟩
   intro t
   let s₀ := (pairedPowerLabels (s t) k₀ 95).generator
   let G := CayleyEdgeExtension s₀ P

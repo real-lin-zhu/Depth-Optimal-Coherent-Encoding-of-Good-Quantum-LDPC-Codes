@@ -2,12 +2,7 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Prod
 import Mathlib.Tactic.Abel
 
-/-!
-# Binary periodic maps
-
-The inverse-addition argument in Section 3 uses Frobenius only on commuting
-elements. The ambient ring may be a matrix ring or an endomorphism ring.
--/
+/-! Binary arithmetic and the dyadic power identity of Section 5. -/
 
 namespace QLDPCEncoding
 
@@ -39,19 +34,5 @@ theorem add_pow_dyadic {R : Type*} [Semiring R]
   | succ j ih =>
     simp only [pow_succ (2 : ℕ), pow_mul, ih]
     exact square_add_of_commute h₂ ((h.pow_left _).pow_right _)
-
-theorem period_of_nilpotent {A : Type*} [AddCommGroup A] [Module Bit A]
-    (K : Module.End Bit A) {ell j : ℕ} (h : K ^ ell = 0) (hle : ell ≤ 2 ^ j) :
-    (1 + K) ^ (2 ^ j : ℕ) = 1 := by
-  rw [add_pow_dyadic binary_add_self (Commute.one_left K), one_pow,
-    ← Nat.add_sub_of_le hle, pow_add, h, zero_mul, add_zero]
-
-theorem predecessor_pow_mul {R : Type*} [Monoid R] (U : R) {T : ℕ}
-    (hT : 0 < T) (h : U ^ T = 1) : U ^ (T - 1) * U = 1 := by
-  rw [← pow_succ, Nat.sub_add_cancel hT, h]
-
-theorem mul_predecessor_pow {R : Type*} [Monoid R] (U : R) {T : ℕ}
-    (hT : 0 < T) (h : U ^ T = 1) : U * U ^ (T - 1) = 1 := by
-  rw [← pow_succ', Nat.sub_add_cancel hT, h]
 
 end QLDPCEncoding

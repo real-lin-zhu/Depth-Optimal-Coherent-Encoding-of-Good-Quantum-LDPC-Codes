@@ -1,5 +1,5 @@
 import QLDPCEncoding.Lines
-import QLDPCEncoding.SubgroupPeriod
+import QLDPCEncoding.CosetExpansion
 
 /-!
 # Group-algebra matrices on labelled address registers
@@ -86,16 +86,6 @@ def regularLineUnit [DecidableEq I] (M : (Matrix I I (MonoidAlgebra Bit G))ˣ) :
   LinearEquiv.ofLinearMap (regularLine (↑M)) (regularLine (↑M⁻¹))
     (by rw [← regularLine_mul, Units.mul_inv, regularLine_one])
     (by rw [← regularLine_mul, Units.inv_mul, regularLine_one])
-
-theorem regularLine_subgroup_period [DecidableEq I] (E : Subgroup G)
-    (hG : IsPGroup 2 G) (hE : ∀ e : E, e ^ 2 = 1)
-    (K : Matrix I I (MonoidAlgebra Bit G)) (hK : K.map (augmentation (E := G)) = 0)
-    (j : ℕ) (hj : 2 * (Fintype.card I * Nat.card (G ⧸ E)) ≤ 2 ^ j) :
-    regularLine (1 + K) ^ (2 ^ j : ℕ) = 1 := by
-  have h := congrArg (regularLineHom (I := I) (G := G))
-    (subgroup_dyadic_period E hG hE K hK j hj)
-  rw [map_pow, map_one] at h
-  exact h
 
 end
 

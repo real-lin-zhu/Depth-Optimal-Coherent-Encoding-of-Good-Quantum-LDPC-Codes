@@ -37,6 +37,13 @@ local notation "W" => NativePauliWriteWorkspace A B C D G
 local notation "Flags" => AdditionWires Σs (Face A B G) W
 local notation "Data" => Qubit.QubitRegister (Face A B G)
 
+abbrev nativeWorkspaceDecidableEq : DecidableEq W :=
+  letI : DecidableEq (ZSyndromeWorkspace A B D G) := inferInstance
+  letI : DecidableEq (XSyndromeWorkspace A B C G) := inferInstance
+  inferInstanceAs (DecidableEq (ZSyndromeWorkspace A B D G ⊕ XSyndromeWorkspace A B C G))
+
+attribute [local instance] nativeWorkspaceDecidableEq
+
 abbrev nativePauliWriteFlagsDecidableEq : DecidableEq Flags :=
   letI : DecidableEq Σs := inferInstance
   letI : DecidableEq (Face A B G) := inferInstance
@@ -77,33 +84,33 @@ end NativePauliWriteCircuit
 
 include P Q in
 theorem nativePauliWrite_workspace_le :
-    Fintype.card (Face A B G) + Fintype.card W ≤ 9 * Fintype.card (Face A B G) := by
+    Fintype.card (Face A B G) + Fintype.card W ≤ (9+2*Fintype.card A+2*Fintype.card B) * Fintype.card (Face A B G) := by
   let a := Fintype.card A
   let b := Fintype.card B
   let n := Fintype.card (Face A B G)
   let g := Fintype.card G
   have h₁ : a + 6 * Fintype.card C ≤ 4 * a := by have h := P.two_pivots_fit; omega
   have h₂ : b + 6 * Fintype.card D ≤ 4 * b := by have h := Q.two_pivots_fit; omega
-  change n + Fintype.card (ZSyndromeWorkspace A B D G ⊕ XSyndromeWorkspace A B C G) ≤ 9 * n
+  change n + Fintype.card (ZSyndromeWorkspace A B D G ⊕ XSyndromeWorkspace A B C G) ≤ (9+2*a+2*b) * n
   rw [Fintype.card_sum, card_ZSyndromeWorkspace, card_XSyndromeWorkspace]
   calc
-    _ ≤ n + (a * (4 * b) * g + (4 * a) * b * g) := Nat.add_le_add_left (Nat.add_le_add
-      (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ h₂)) (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ h₁))) _
+    _ ≤ n + (a * (4 * b+2*b^2) * g + (4 * a+2*a^2) * b * g) := Nat.add_le_add_left (Nat.add_le_add
+      (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.add_le_add_right h₂ _))) (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (Nat.add_le_add_right h₁ _)))) _
     _ = _ := by dsimp only [n, a, b, g]; simp only [Face, Fintype.card_prod]; ring
-
-theorem exists_nativePauliWriteCircuit (hG : IsPGroup 2 G) (jA jB : ℕ)
-    (hA : inversePeriodBound G (Fintype.card C) (2 ^ jA))
-    (hB : inversePeriodBound G (Fintype.card D) (2 ^ jB)) :
+theorem exists_nativePauliWriteCircuit {a b : FastLine.Cost}
+    (hA : FastLine.Implements (regularLine (P.pivot⁻¹).val) a)
+    (hB : FastLine.Implements (regularLine (Q.pivot⁻¹).val) b)
+    (wA : a.work ≤ Fintype.card (Face A A G)) (wB : b.work ≤ Fintype.card (Face B B G)) :
     let sizeA := 2 * (2 * (Fintype.card C * (Fintype.card B * Fintype.card F * Fintype.card G)) +
-      Fintype.card B * P.syndromeEndpointGateBound (2 ^ jA))
+      Fintype.card B * P.syndromeEndpointGateBound a)
     let sizeB := 2 * (2 * (Fintype.card D * (Fintype.card A * Fintype.card E * Fintype.card G)) +
-      Fintype.card A * Q.syndromeEndpointGateBound (2 ^ jB))
-    let depA := 2 * (2 * (Fintype.card B * Fintype.card F) + P.syndromeEndpointDepthBound (2 ^ jA))
-    let depB := 2 * (2 * (Fintype.card A * Fintype.card E) + Q.syndromeEndpointDepthBound (2 ^ jB))
+      Fintype.card A * Q.syndromeEndpointGateBound b)
+    let depA := 2 * (2 * (Fintype.card B * Fintype.card F) + P.syndromeEndpointDepthBound a)
+    let depB := 2 * (2 * (Fintype.card A * Fintype.card E) + Q.syndromeEndpointDepthBound b)
     ∃ c : NativePauliWriteCircuit P Q KA KB,
       c.gateCount ≤ 2 * (sizeA + sizeB) + 2 * Fintype.card (Face A B G) ∧ c.depth ≤ 2 * (depA + depB) + 2 := by
-  obtain ⟨a, hgA, hdA⟩ := exists_nativeXSyndromeAdder (R := R) P KB hG jA hA
-  obtain ⟨b, hgB, hdB⟩ := exists_nativeZSyndromeAdder (L := L) Q KA hG jB hB
+  obtain ⟨a, hgA, hdA⟩ := exists_nativeXSyndromeAdder (R := R) P KB hA wA
+  obtain ⟨b, hgB, hdB⟩ := exists_nativeZSyndromeAdder (L := L) Q KA hB wB
   let CZ : Bool × Face C F G ↪ Σs := ⟨Sum.inr, Sum.inr_injective⟩
   let CX : Bool × Face E D G ↪ Σs := ⟨Sum.inl, Sum.inl_injective⟩
   let WZ : XSyndromeWorkspace A B C G ↪ W := ⟨Sum.inr, Sum.inr_injective⟩

@@ -1,5 +1,5 @@
 import QLDPCEncoding.BoundedArityLightCones
-import QLDPCEncoding.PairedQubitCircuit
+import QLDPCEncoding.LocalQubitOperators
 
 /-!
 # Operator support for disjoint bounded-arity qubit gates
@@ -15,6 +15,30 @@ variable {I : Type} [Fintype I] [DecidableEq I]
 
 local notation "Reg" => Qubit.QubitRegister I
 local notation "Unitary" => Reg ≃ₗᵢ[ℂ] Reg
+
+def qubitUnitaryConjugate (U : Unitary) (A : Operator Reg) : Operator Reg :=
+  U.toLinearMap.comp (A.comp U.symm.toLinearMap)
+
+theorem qubitUnitaryConjugate_trans (U V : Unitary) (A : Operator Reg) :
+    qubitUnitaryConjugate (U.trans V) A = qubitUnitaryConjugate V (qubitUnitaryConjugate U A) := by
+  apply LinearMap.ext
+  intro x
+  rfl
+
+theorem qubitUnitaryConjugate_refl (A : Operator Reg) :
+    qubitUnitaryConjugate (LinearIsometryEquiv.refl ℂ Reg) A = A := by
+  apply LinearMap.ext
+  intro x
+  rfl
+
+theorem qubitUnitaryConjugate_eq_of_commute (U : Unitary) {A : Operator Reg}
+    (h : Commute U.toLinearMap A) : qubitUnitaryConjugate U A = A := by
+  apply LinearMap.ext
+  intro x
+  have h' := DFunLike.congr_fun h.eq (U.symm x)
+  change U (A (U.symm x)) = A (U (U.symm x)) at h'
+  rw [U.apply_symm_apply] at h'
+  exact h'
 
 structure LocalQubitGate (I : Type) [Fintype I] [DecidableEq I] where
   wires : Finset I

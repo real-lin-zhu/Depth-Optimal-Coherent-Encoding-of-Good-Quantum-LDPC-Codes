@@ -1,4 +1,5 @@
-import QLDPCEncoding.CoherentInverse
+import QLDPCEncoding.Quantum
+import QLDPCEncoding.SparseLayers
 
 /-!
 # Elementary CNOT gates for the layered inverse circuit
@@ -139,106 +140,5 @@ theorem run_emit_off_target (place : GatePlacement I J W)
   simp [run_emit_at, h]
 
 end GatePlacement
-
-namespace Layer
-
-open CNOTProgram
-
-variable {I J : Type} [Fintype J] [DecidableEq I] [DecidableEq J]
-
-private def inputWire : I ↪ Wires I J :=
-  ⟨Sum.inl, Sum.inl_injective⟩
-
-private def targetWire : J ↪ Wires I J :=
-  ⟨fun j => .inr (.inl j), fun _ _ h => Sum.inl.inj (Sum.inr.inj h)⟩
-
-private def firstBank : J ↪ Wires I J :=
-  ⟨fun j => .inr (.inr (.inl j)), fun _ _ h => Sum.inl.inj (Sum.inr.inj (Sum.inr.inj h))⟩
-
-private def secondBank : J ↪ Wires I J :=
-  ⟨fun j => .inr (.inr (.inr j)), fun _ _ h => Sum.inr.inj (Sum.inr.inj (Sum.inr.inj h))⟩
-
-@[simp] private theorem inputWire_apply (i : I) :
-    inputWire (J := J) i = .inl i := rfl
-
-@[simp] private theorem targetWire_apply (j : J) :
-    targetWire (I := I) j = .inr (.inl j) := rfl
-
-@[simp] private theorem firstBank_apply (j : J) :
-    firstBank (I := I) j = .inr (.inr (.inl j)) := rfl
-
-@[simp] private theorem secondBank_apply (j : J) :
-    secondBank (I := I) j = .inr (.inr (.inr j)) := rfl
-
-private def loadPlacement : GatePlacement I J (Wires I J) :=
-  ⟨inputWire, firstBank, fun _ _ => by simp⟩
-
-private def bankPlacement : Bool → GatePlacement J J (Wires I J)
-  | false => ⟨secondBank, firstBank, fun _ _ => by simp⟩
-  | true => ⟨firstBank, secondBank, fun _ _ => by simp⟩
-
-private def readPlacement : Bool → GatePlacement J J (Wires I J)
-  | false => ⟨secondBank, targetWire, fun _ _ => by simp⟩
-  | true => ⟨firstBank, targetWire, fun _ _ => by simp⟩
-
-/-- The individual physical CNOTs in a layer. -/
-noncomputable def emit : Layer I J → List (CNOT (Wires I J))
-  | .load m => loadPlacement.emit m
-  | .bank b m => (bankPlacement b).emit m
-  | .read b => (readPlacement b).emit (Matching.ofEquiv (Equiv.refl J))
-
-omit [DecidableEq I] [DecidableEq J] in
-@[simp] theorem length_emit (l : Layer I J) : l.emit.length = l.gateCount := by
-  cases l <;> simp [emit, gateCount]
-
-omit [DecidableEq I] [DecidableEq J] in
-theorem emit_gates_disjoint (l : Layer I J) {a b : CNOT (Wires I J)}
-    (ha : a ∈ l.emit) (hb : b ∈ l.emit) (h : a ≠ b) : a.Disjoint b := by
-  cases l <;> exact GatePlacement.emitted_gates_disjoint _ _ ha hb h
-
-theorem run_emit (l : Layer I J) (x : Bits (Wires I J)) :
-    CNOT.run l.emit x = stateEquiv.symm (l.apply (stateEquiv x)) := by
-  funext w
-  rcases w with i | y | a | b <;> cases l with
-  | load m =>
-    simp [emit, stateEquiv, apply, GatePlacement.run_emit_at, loadPlacement]
-  | bank swapped m =>
-    cases swapped <;>
-      simp [emit, stateEquiv, apply, GatePlacement.run_emit_at, bankPlacement]
-  | read swapped =>
-    cases swapped <;>
-      simp [emit, stateEquiv, apply, GatePlacement.run_emit_at, readPlacement,
-        Matching.ofEquiv, Finset.sum_map]
-
-end Layer
-
-namespace CNOTProgram
-
-variable {I J : Type} [Fintype J] [DecidableEq I] [DecidableEq J]
-
-/-- Preserve the compiler's layer boundaries in the addressed gate list. -/
-noncomputable def emit (p : CNOTProgram I J) : List (List (CNOT (Wires I J))) :=
-  p.map Layer.emit
-
-omit [DecidableEq I] [DecidableEq J] in
-theorem emit_gateCount (p : CNOTProgram I J) : p.emit.flatten.length = p.gateCount := by
-  induction p with
-  | nil => rfl
-  | cons l p ih => simp [emit, ← ih]
-
-omit [DecidableEq I] [DecidableEq J] in
-theorem emit_depth (p : CNOTProgram I J) : p.emit.length = p.length := by
-  simp [emit]
-
-theorem run_emit (p : CNOTProgram I J) (x : Bits (Wires I J)) :
-    CNOT.run p.emit.flatten x = wirePermutation p x := by
-  change CNOT.run p.emit.flatten x = stateEquiv.symm (run p (stateEquiv x))
-  induction p generalizing x with
-  | nil => simp [emit, CNOT.run]
-  | cons l p ih =>
-    change CNOT.run (l.emit ++ (emit p).flatten) x = _
-    rw [CNOT.run_append, ih, Layer.run_emit, Equiv.apply_symm_apply, run_cons]
-
-end CNOTProgram
 
 end QLDPCEncoding

@@ -6,8 +6,8 @@ import QEC.Coding.ExpanderCodes.LocallyMinimalDistance
 /-!
 # Sequential recovery from the two reported class patches
 
-The correction uses the reported patches and a fixed order of admissible
-moves. The hidden line assignment certifies its reduced residual weight.
+The queue supplies the successful moves. The hidden line assignment
+certifies the residual weight for any stopped sequence within budget.
 -/
 
 namespace QLDPCEncoding.Tanner
@@ -48,12 +48,6 @@ private theorem fold_moves_spec (moves : List (VertexMove (G := G) CA CB)) (side
       simpa only [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using htotal
     · simpa only [LocalDescent.run, List.foldl_cons, h.applyMove_faceParity L R m] using hpar
     · simpa only [LocalDescent.run, List.foldl_cons, h.applyMove_wordOnColor L R m side] using hread
-
-/-- A deterministic correction from the two visible class patches. -/
-def sequentialCorrection (allowed : List (VertexMove (G := G) CA CB)) (side : Bool)
-    (p₀ p₁ : Bits (Face A B G)) : Bits (Face A B G) :=
-  let moves := LocalDescent.descend (fun m => m.effect L R) allowed (p₀ + p₁)
-  LocalDescent.run (fun m => m.readout L R side) moves p₀
 
 theorem cosetWeight_le_of_readout (h : LineWords A B G) (side : Bool) (residual b : Bits (Face A B G))
     {S : Submodule Bit (Bits (Face A B G))} (hΔ : Fintype.card B = Fintype.card A)
@@ -139,37 +133,6 @@ theorem correctionFromMoves_residual (moves : List (VertexMove (G := G) CA CB))
   have hres := (cosetWeight_le_of_readout L R h side residual b₀ hΔ hs).trans (add_le_add hb₀ le_rfl)
   exact sequential_residual_bound hΔpos hγ hg (by unfold quadraticCoefficient; positivity)
     (by positivity) (by positivity) hN hstop hnoise hres
-
-/-- The sequential residual bound from the initial hidden assignment and
-the face words on the corrupted grids. -/
-theorem sequentialCorrection_residual (allowed : List (VertexMove (G := G) CA CB)) (hwhole : ∀ m, m ∈ allowed)
-    (side : Bool) (e p₀ p₁ b₀ b₁ : Bits (Face A B G)) (h₀ : LineWords A B G)
-    {S : Submodule Bit (Bits (Face A B G))} {ρ lam : ℝ} {t : ℕ}
-    (hΔ : Fintype.card B = Fintype.card A) (hρ : 0 < ρ) (hlam : 0 ≤ lam)
-    (hL : WalkNormBound (leftSteps L) lam) (hR : WalkNormBound (rightSteps R) lam)
-    (he : HasProductExpansion CA CB (ρ * Fintype.card A)) (hγ : 0 < spectralMargin (ρ / 2) lam)
-    (hstab : ∀ v, vertexColor v ≠ side → ∀ w ∈ (tensorCode CA CB).carrier, extendCorner L R v w ∈ S)
-    (hcodes : h₀.RespectsCodes CA CB) (hinit_read : h₀.wordOnColor L R side = e + p₀ + b₀)
-    (hinit_parity : h₀.faceParity L R + (b₀ + b₁) = p₀ + p₁)
-    (hbudget : (h₀.activeEdges.card : ℝ) + 2 * (Fintype.card A : ℝ) * HammingWeight (p₀ + p₁) ≤
-      spectralMargin (ρ / 2) lam * Fintype.card G / (2 * quadraticCoefficient (ρ / 2) (Fintype.card A)))
-    (hnoise : (HammingWeight (b₀ + b₁) : ℝ) ≤ (Fintype.card A : ℝ) ^ 2 * t)
-    (hb₀ : (HammingWeight b₀ : ℝ) ≤ (Fintype.card A : ℝ) ^ 2 * t) :
-    (cosetWeight HammingWeight S.toAddSubgroup (e + sequentialCorrection L R allowed side p₀ p₁) : ℝ) ≤
-      (Fintype.card A : ℝ) ^ 2 * (1 + 2 * (4 * (ρ / 2) + 8) / spectralMargin (ρ / 2) lam) * t := by
-  let effect (m : VertexMove (G := G) CA CB) := m.effect L R
-  let z₀ := p₀ + p₁
-  let moves := LocalDescent.descend effect allowed z₀
-  obtain ⟨_, hsteps, hstopped⟩ := LocalDescent.descend_spec effect allowed z₀
-  have hlen : moves.length ≤ HammingWeight z₀ := (Nat.le_add_right _ _).trans hsteps
-  have hI : improvingVertices L R CA CB (LocalDescent.run effect moves z₀) = ∅ := by
-    apply Finset.eq_empty_iff_forall_notMem.mpr
-    intro v hv
-    obtain ⟨w, hw, hi⟩ := (mem_improvingVertices L R).mp hv
-    obtain ⟨m, _, hmove⟩ := VertexMove.exists_effect_at L R v hw
-    exact (not_lt_of_ge (hstopped m (hwhole m))) (by simpa only [effect, hmove] using hi)
-  exact correctionFromMoves_residual L R moves side e p₀ p₁ b₀ b₁ h₀ hΔ hρ hlam hL hR he hγ hstab hcodes
-    hinit_read hinit_parity hbudget hnoise hb₀ hlen hI
 
 end
 

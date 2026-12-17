@@ -71,53 +71,14 @@ private theorem exists_measuredRecoveryData (side : Bool) (P : Bits (Face A B G)
       exact_mod_cast HammingWeight_add_le (b false) (b true)
     exact h.trans hmass
 
-/-- The reported syndrome and an ordering of all permitted moves determine
-the correction. -/
-def measuredSequentialCorrection (allowed : List (VertexMove (G := G) CA CB)) (side : Bool)
-    (P : Bits (Face A B G) →ₗ[Bit] Bits I) (checksAt : I → Vertex G) (reported : Bits I) : Bits (Face A B G) :=
-  let patches := measuredClassPatches L R P checksAt reported side
-  sequentialCorrection L R allowed side (patches false) (patches true)
-
 variable [Nonempty B]
-
-/-- The finite sequential guarantee for a localized check system, using
-the manuscript's reduced weight, noise budget and residual coefficient. -/
-theorem measuredSequentialCorrection_residual (allowed : List (VertexMove (G := G) CA CB))
-    (hwhole : ∀ m, m ∈ allowed) (side : Bool) (P : Bits (Face A B G) →ₗ[Bit] Bits I)
-    (checksAt : I → Vertex G) (reported : Bits I) (e : Bits (Face A B G))
-    {S : Submodule Bit (Bits (Face A B G))} {ρ lam : ℝ}
-    (hΔ : Fintype.card B = Fintype.card A) (hρ : 0 < ρ) (hlam : 0 ≤ lam)
-    (hL : WalkNormBound (leftSteps L) lam) (hR : WalkNormBound (rightSteps R) lam)
-    (he : HasProductExpansion CA CB (ρ * Fintype.card A)) (hγ : 0 < spectralMargin (ρ / 2) lam)
-    (hP : Function.Surjective P) (hzero : S ≤ LinearMap.ker P)
-    (hloc : ∀ x k, P (extendCorner L R (checksAt k) (restrictCorner L R (checksAt k) x)) k = P x k)
-    (hlocal : ∀ u v, vertexColor v = side → (∀ k, checksAt k = v → P u k = 0) →
-      restrictCorner L R v u ∈ (dualTensorCode CA CB).carrier)
-    (hstab : ∀ v, vertexColor v ≠ side → ∀ w ∈ (tensorCode CA CB).carrier, extendCorner L R v w ∈ S) :
-    let Δ : ℝ := Fintype.card A
-    let a := ρ / 2
-    let t := HammingWeight (reported + P e)
-    let w := cosetWeight HammingWeight S.toAddSubgroup e
-    (4 / (ρ * Δ) + 4 * Δ) * w + 2 * Δ ^ 3 * t ≤ spectralMargin a lam * Fintype.card G / (2 * quadraticCoefficient a Δ) →
-    (cosetWeight HammingWeight S.toAddSubgroup (e + measuredSequentialCorrection L R allowed side P checksAt reported) : ℝ) ≤
-      Δ ^ 2 * (1 + 2 * (4 * a + 8) / spectralMargin a lam) * t := by
-  dsimp only
-  intro hbudget
-  obtain ⟨x, b, h₀, hshift, hcodes, hread, hpar, hinit, hnoise, hb₀⟩ :=
-    exists_measuredRecoveryData L R side P checksAt reported e hΔ hρ he hP hzero hloc hlocal
-  let patches := measuredClassPatches L R P checksAt reported side
-  let correction := measuredSequentialCorrection L R allowed side P checksAt reported
-  have hres := sequentialCorrection_residual L R allowed hwhole side x (patches false) (patches true)
-    (b false) (b true) h₀ hΔ hρ hlam hL hR he hγ hstab hcodes hread hpar (hinit.trans hbudget) hnoise hb₀
-  change (cosetWeight HammingWeight S.toAddSubgroup (x + correction) : ℝ) ≤ _ at hres
-  rwa [hshift correction] at hres
 
 def measuredWorklistCorrection (order : List (LocalMove CA CB)) (side : Bool)
     (P : Bits (Face A B G) →ₗ[Bit] Bits I) (checksAt : I → Vertex G) (reported : Bits I) : Bits (Face A B G) :=
   let p := measuredClassPatches L R P checksAt reported side
   worklistCorrection L R order side (p false) (p true)
 
-/-- The indexed worklist has the same reduced-weight guarantee from the
+/-- The indexed worklist has a reduced-weight guarantee from the
 reported syndrome. -/
 theorem measuredWorklistCorrection_residual (order : List (LocalMove CA CB))
     (hwhole : ∀ m, m ∈ order) (side : Bool) (P : Bits (Face A B G) →ₗ[Bit] Bits I)

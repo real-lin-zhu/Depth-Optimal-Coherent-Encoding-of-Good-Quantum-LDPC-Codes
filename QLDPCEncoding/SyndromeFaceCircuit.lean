@@ -1,4 +1,4 @@
-import QLDPCEncoding.SyndromeEndpointCircuit
+import QLDPCEncoding.FastEndpoint
 
 /-!
 # Controlled support strings on the original faces
@@ -9,6 +9,7 @@ the clean workspace.
 -/
 
 namespace QLDPCEncoding
+open FastLine
 
 noncomputable section
 
@@ -107,14 +108,15 @@ variable (KA : Module.Basis E Bit (LinearMap.ker H.mulVecLin))
 abbrev XSyndromeWorkspace (A B C G : Type) := Face C B G ⊕ ((C × Empty) ⊕ (B × SyndromeEndpointWorkspace A C G))
 abbrev ZSyndromeWorkspace (A B D G : Type) := Face A D G ⊕ ((D × Empty) ⊕ (A × SyndromeEndpointWorkspace B D G))
 
-private theorem exists_nativeXCornerAdder (i : Bool) (hG : IsPGroup 2 G) (j : ℕ)
-    (h : inversePeriodBound G (Fintype.card C) (2 ^ j)) :
+private theorem exists_nativeXCornerAdder (i : Bool) {c : Cost}
+    (ha : Implements (regularLine (P.pivot⁻¹).val) c)
+    (hw : c.work ≤ Fintype.card (Face A A G)) :
     ∃ a : CleanAddition (nativeXCornerLift (R := R) P KB i) (XSyndromeWorkspace A B C G),
       a.layers.flatten.length ≤ 2 * (Fintype.card C * (Fintype.card B * Fintype.card F * Fintype.card G)) +
-        Fintype.card B * P.syndromeEndpointGateBound (2 ^ j) ∧
-      a.layers.length ≤ 2 * (Fintype.card B * Fintype.card F) + P.syndromeEndpointDepthBound (2 ^ j) := by
+        Fintype.card B * P.syndromeEndpointGateBound c ∧
+      a.layers.length ≤ 2 * (Fintype.card B * Fintype.card F) + P.syndromeEndpointDepthBound c := by
   obtain ⟨v, vg, vd⟩ := exists_kernelDualLineAdder J.mulVecLin KB (R.rightOrientation i)
-  obtain ⟨l, lg, ld⟩ := P.exists_leftSyndromeEndpointAdder i hG j h
+  obtain ⟨l, lg, ld⟩ := P.exists_leftSyndromeEndpointAdder i ha hw
   obtain ⟨v', vg', vd'⟩ := v.exists_rightLineAdder C
   obtain ⟨l', lg', ld'⟩ := l.exists_leftLineAdder B
   have hs := v'.compose_resources l'
@@ -124,14 +126,15 @@ private theorem exists_nativeXCornerAdder (i : Bool) (hG : IsPGroup 2 G) (j : �
   · rw [hs.2, vd', ld']
     exact Nat.add_le_add (Nat.mul_le_mul_left _ vd) ld
 
-private theorem exists_nativeZCornerAdder (i : Bool) (hG : IsPGroup 2 G) (j : ℕ)
-    (h : inversePeriodBound G (Fintype.card D) (2 ^ j)) :
+private theorem exists_nativeZCornerAdder (i : Bool) {c : Cost}
+    (ha : Implements (regularLine (Q.pivot⁻¹).val) c)
+    (hw : c.work ≤ Fintype.card (Face B B G)) :
     ∃ a : CleanAddition (nativeZCornerLift (L := L) Q KA i) (ZSyndromeWorkspace A B D G),
       a.layers.flatten.length ≤ 2 * (Fintype.card D * (Fintype.card A * Fintype.card E * Fintype.card G)) +
-        Fintype.card A * Q.syndromeEndpointGateBound (2 ^ j) ∧
-      a.layers.length ≤ 2 * (Fintype.card A * Fintype.card E) + Q.syndromeEndpointDepthBound (2 ^ j) := by
+        Fintype.card A * Q.syndromeEndpointGateBound c ∧
+      a.layers.length ≤ 2 * (Fintype.card A * Fintype.card E) + Q.syndromeEndpointDepthBound c := by
   obtain ⟨v, vg, vd⟩ := exists_kernelDualLineAdder H.mulVecLin KA (L.leftOrientation (!i))
-  obtain ⟨l, lg, ld⟩ := SystematicNativePivot.exists_rightSyndromeEndpointAdder R Q i hG j h
+  obtain ⟨l, lg, ld⟩ := SystematicNativePivot.exists_rightSyndromeEndpointAdder R Q i ha hw
   obtain ⟨v', vg', vd'⟩ := v.exists_leftLineAdder D
   obtain ⟨l', lg', ld'⟩ := l.exists_rightLineAdder A
   have hs := v'.compose_resources l'
@@ -141,40 +144,42 @@ private theorem exists_nativeZCornerAdder (i : Bool) (hG : IsPGroup 2 G) (j : �
   · rw [hs.2, vd', ld']
     exact Nat.add_le_add (Nat.mul_le_mul_left _ vd) ld
 
-theorem exists_nativeXSyndromeAdder (hG : IsPGroup 2 G) (j : ℕ)
-    (h : inversePeriodBound G (Fintype.card C) (2 ^ j)) :
+theorem exists_nativeXSyndromeAdder {c : Cost}
+    (ha : Implements (regularLine (P.pivot⁻¹).val) c)
+    (hw : c.work ≤ Fintype.card (Face A A G)) :
     ∃ a : CleanAddition (nativeXSyndromeLift (R := R) P KB) (XSyndromeWorkspace A B C G),
       a.layers.flatten.length ≤ 2 * (2 * (Fintype.card C * (Fintype.card B * Fintype.card F * Fintype.card G)) +
-        Fintype.card B * P.syndromeEndpointGateBound (2 ^ j)) ∧
-      a.layers.length ≤ 2 * (2 * (Fintype.card B * Fintype.card F) + P.syndromeEndpointDepthBound (2 ^ j)) := by
-  obtain ⟨a₀, g₀, d₀⟩ := exists_nativeXCornerAdder (R := R) P KB false hG j h
-  obtain ⟨a₁, g₁, d₁⟩ := exists_nativeXCornerAdder (R := R) P KB true hG j h
+        Fintype.card B * P.syndromeEndpointGateBound c) ∧
+      a.layers.length ≤ 2 * (2 * (Fintype.card B * Fintype.card F) + P.syndromeEndpointDepthBound c) := by
+  obtain ⟨a₀, g₀, d₀⟩ := exists_nativeXCornerAdder (R := R) P KB false ha hw
+  obtain ⟨a₁, g₁, d₁⟩ := exists_nativeXCornerAdder (R := R) P KB true ha hw
   have he := CleanAddition.twoCorners_resources (T := nativeXCornerLift (R := R) P KB) a₀ a₁
   exact ⟨CleanAddition.twoCorners (T := nativeXCornerLift (R := R) P KB) a₀ a₁,
     he.1.le.trans (by omega), he.2.le.trans (by omega)⟩
 
-theorem exists_nativeZSyndromeAdder (hG : IsPGroup 2 G) (j : ℕ)
-    (h : inversePeriodBound G (Fintype.card D) (2 ^ j)) :
+theorem exists_nativeZSyndromeAdder {c : Cost}
+    (ha : Implements (regularLine (Q.pivot⁻¹).val) c)
+    (hw : c.work ≤ Fintype.card (Face B B G)) :
     ∃ a : CleanAddition (nativeZSyndromeLift (L := L) Q KA) (ZSyndromeWorkspace A B D G),
       a.layers.flatten.length ≤ 2 * (2 * (Fintype.card D * (Fintype.card A * Fintype.card E * Fintype.card G)) +
-        Fintype.card A * Q.syndromeEndpointGateBound (2 ^ j)) ∧
-      a.layers.length ≤ 2 * (2 * (Fintype.card A * Fintype.card E) + Q.syndromeEndpointDepthBound (2 ^ j)) := by
-  obtain ⟨a₀, g₀, d₀⟩ := exists_nativeZCornerAdder (L := L) Q KA false hG j h
-  obtain ⟨a₁, g₁, d₁⟩ := exists_nativeZCornerAdder (L := L) Q KA true hG j h
+        Fintype.card A * Q.syndromeEndpointGateBound c) ∧
+      a.layers.length ≤ 2 * (2 * (Fintype.card A * Fintype.card E) + Q.syndromeEndpointDepthBound c) := by
+  obtain ⟨a₀, g₀, d₀⟩ := exists_nativeZCornerAdder (L := L) Q KA false ha hw
+  obtain ⟨a₁, g₁, d₁⟩ := exists_nativeZCornerAdder (L := L) Q KA true ha hw
   have he := CleanAddition.twoCorners_resources (T := nativeZCornerLift (L := L) Q KA) a₀ a₁
   exact ⟨CleanAddition.twoCorners (T := nativeZCornerLift (L := L) Q KA) a₀ a₁,
     he.1.le.trans (by omega), he.2.le.trans (by omega)⟩
 
 theorem card_XSyndromeWorkspace :
     Fintype.card (XSyndromeWorkspace A B C G) =
-      (Fintype.card A + 6 * Fintype.card C) * Fintype.card B * Fintype.card G := by
-  simp [XSyndromeWorkspace, SyndromeEndpointWorkspace, SyndromeLineBanks, Face]
+      (Fintype.card A + 6 * Fintype.card C + 2*Fintype.card A^2) * Fintype.card B * Fintype.card G := by
+  simp [XSyndromeWorkspace, SyndromeEndpointWorkspace, SyndromeLineBanks, AdditionWires, Face]
   ring
 
 theorem card_ZSyndromeWorkspace :
     Fintype.card (ZSyndromeWorkspace A B D G) =
-      Fintype.card A * (Fintype.card B + 6 * Fintype.card D) * Fintype.card G := by
-  simp [ZSyndromeWorkspace, SyndromeEndpointWorkspace, SyndromeLineBanks, Face]
+      Fintype.card A * (Fintype.card B + 6 * Fintype.card D + 2*Fintype.card B^2) * Fintype.card G := by
+  simp [ZSyndromeWorkspace, SyndromeEndpointWorkspace, SyndromeLineBanks, AdditionWires, Face]
   ring
 
 end Native

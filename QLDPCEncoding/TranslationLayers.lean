@@ -1,5 +1,5 @@
 import QLDPCEncoding.RegularLine
-import QLDPCEncoding.CompileInverse
+import QLDPCEncoding.SparseLayers
 
 /-!
 # Compiling sparse translation terms
@@ -105,40 +105,6 @@ theorem translationLayers_regularLine [Fintype I] [DecidableEq I] [DecidableEq J
     change t.matching.linear + (translationLayers terms).linear =
       regularLine ((t :: terms).map TranslationTerm.matrix).sum
     rw [List.map_cons, List.sum_cons, regularLine_add, ← t.matching_regularLine, ih]
-
-namespace CNOTProgram
-
-/-- The compiled finite circuit applies the inverse of the group-algebra
-pivot to the loaded word, with the short dyadic period and restored work. -/
-theorem run_translation_inverseAdder [Fintype I] [Fintype J]
-    [DecidableEq I] [DecidableEq J] [DecidableEq G]
-    (E : Subgroup G) (hG : IsPGroup 2 G) (hE : ∀ e : E, e ^ 2 = 1)
-    (M N : (Matrix J J (MonoidAlgebra Bit G))ˣ) (W : Matrix J I (MonoidAlgebra Bit G))
-    (U : List (TranslationTerm J J G)) (V : List (TranslationTerm I J G))
-    (hU : (U.map TranslationTerm.matrix).sum = N.val * M.val)
-    (hV : (V.map TranslationTerm.matrix).sum = N.val * W)
-    (haug : (N.val * M.val - 1).map (augmentation (E := G)) = 0)
-    (j : ℕ) (hj : 2 * (Fintype.card J * Nat.card (G ⧸ E)) ≤ 2 ^ j)
-    (x : Line I G) (y : Line J G) (w : Line J G × Line J G) :
-    run (inverseAdder (translationLayers U) (translationLayers V) (2 ^ j)) (x, y, w) =
-      (x, y + regularLine (M⁻¹).val (regularLine W x), w) := by
-  have hp := regularLine_subgroup_period E hG hE (N.val * M.val - 1) haug j hj
-  exact run_inverseAdder_exact (regularLineUnit M) (regularLineUnit N) (regularLine W)
-    (translationLayers U) (translationLayers V) j
-    (by rw [translationLayers_regularLine, hU, regularLine_mul]; rfl)
-    (by rw [translationLayers_regularLine, hV, regularLine_mul]; rfl)
-    (by rw [translationLayers_regularLine, hU]; simpa only [add_comm (1 : Matrix J J _),
-        sub_add_cancel] using hp) x y w
-
-theorem gateCount_translation_inverseAdder [Fintype J] [DecidableEq J] [DecidableEq G]
-    (U : List (TranslationTerm J J G)) (V : List (TranslationTerm I J G)) (T : ℕ) :
-    gateCount (inverseAdder (translationLayers U) (translationLayers V) T) =
-      (4 * T * U.length + 2 * V.length + 2 * Fintype.card J) * Fintype.card G := by
-  rw [gateCount_inverseAdder, translationLayers_gateCount, translationLayers_gateCount,
-    Fintype.card_prod]
-  ring
-
-end CNOTProgram
 
 end
 

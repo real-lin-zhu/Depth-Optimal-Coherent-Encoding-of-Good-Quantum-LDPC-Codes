@@ -94,6 +94,11 @@ private theorem run_nextPlacement {S : Bits J →ₗ[Bit] Bits K} (B : CleanAddi
 variable {T : Bits I →ₗ[Bit] Bits J} {S : Bits J →ₗ[Bit] Bits K}
 
 /-- Compute the intermediate value, add the output, and clear that value. -/
+def composeLayers (A : List (List (CNOT (AdditionWires I J U))))
+    (B : List (List (CNOT (AdditionWires J K V)))) :=
+  CNOT.embedLayers firstPlacement A ++ CNOT.embedLayers nextPlacement B ++
+    CNOT.embedLayers firstPlacement A
+
 def compose (A : CleanAddition T U) (B : CleanAddition S V) : CleanAddition (S.comp T) (J ⊕ (U ⊕ V)) where
   layers := CNOT.embedLayers firstPlacement A.layers ++ CNOT.embedLayers nextPlacement B.layers ++
     CNOT.embedLayers firstPlacement A.layers
@@ -281,18 +286,19 @@ private def distributeWires : L × AdditionWires I J U ≃ AdditionWires (L × I
   (Equiv.prodSumDistrib L I (J ⊕ U)).trans ((Equiv.refl _).sumCongr (Equiv.prodSumDistrib L J U))
 
 /-- Run independent copies of the same circuit on each line. -/
-def parallel (A : CleanAddition T U) : CleanAddition (fiberMap L T) (L × U) where
-  layers := CNOT.embedLayers (distributeWires L).toEmbedding (CNOT.parallelLayers A.layers)
-  valid := CNOT.embedLayers_valid _ (CNOT.parallelLayers_valid A.valid)
+def parallelOn {L : Type} [DecidableEq L] (ls : List L) (hn : ls.Nodup)
+    (ha : ∀ i, i ∈ ls) (A : CleanAddition T U) : CleanAddition (fiberMap L T) (L × U) where
+  layers := CNOT.embedLayers (distributeWires L).toEmbedding (CNOT.parallelOn ls A.layers)
+  valid := CNOT.embedLayers_valid _ (CNOT.parallelOn_valid ls hn A.valid)
   run x y := by
     rw [CNOT.flatten_embedLayers]
     let e : L × AdditionWires I J U ≃ _ := distributeWires L
     let w := additionWord x y (0 : Bits (L × U))
-    have he := CNOT.run_embed e.toEmbedding (CNOT.parallelLayers A.layers).flatten w
-    change _ = CNOT.run (CNOT.parallelLayers A.layers).flatten (w ∘ e) at he
+    have he := CNOT.run_embed e.toEmbedding (CNOT.parallelOn ls A.layers).flatten w
+    change _ = CNOT.run (CNOT.parallelOn ls A.layers).flatten (w ∘ e) at he
     funext p
     obtain ⟨⟨l, u⟩, rfl⟩ := e.surjective p
-    have hf := CNOT.run_parallelLayers A.layers (w ∘ e) l
+    have hf := CNOT.run_parallelOn ls hn ha A.layers (w ∘ e) l
     have hword : (w ∘ e) ∘ CNOT.fiberPlacement l =
         additionWord (fun i => x (l, i)) (fun j => y (l, j)) (0 : Bits U) := by
       funext s
@@ -301,37 +307,24 @@ def parallel (A : CleanAddition T U) : CleanAddition (fiberMap L T) (L × U) whe
     have hg := (congrFun he (l, u)).trans (congrFun hf u)
     rcases u with i | j | b <;> exact hg
 
+
+theorem parallelOn_resources {L : Type} [DecidableEq L] (ls : List L) (hn : ls.Nodup)
+    (ha : ∀ i, i ∈ ls) (A : CleanAddition T U) :
+    (A.parallelOn ls hn ha).layers.flatten.length = ls.length * A.layers.flatten.length ∧
+    (A.parallelOn ls hn ha).layers.length = A.layers.length := by
+  simp only [parallelOn, CNOT.embedLayers_gateCount, CNOT.parallelOn_gateCount,
+    CNOT.embedLayers_depth, CNOT.parallelOn_depth, and_self]
+
+def parallel (A : CleanAddition T U) : CleanAddition (fiberMap L T) (L × U) :=
+  A.parallelOn _ (Finset.univ : Finset L).nodup_toList (by simp)
+
 theorem parallel_resources (A : CleanAddition T U) :
     (A.parallel L).layers.flatten.length = Fintype.card L * A.layers.flatten.length ∧
       (A.parallel L).layers.length = A.layers.length := by
-  constructor
-  · rw [parallel, CNOT.embedLayers_gateCount, CNOT.parallelLayers_gateCount]
-  · rw [parallel, CNOT.embedLayers_depth, CNOT.parallelLayers_depth]
+  simpa only [parallel, Finset.length_toList, Finset.card_univ] using
+    A.parallelOn_resources _ (Finset.univ : Finset L).nodup_toList (by simp)
 
 end Parallel
-
-section BankPrograms
-
-variable [Fintype J]
-
-/-- The emitted four-register program with both work banks initialized to zero. -/
-def ofBankProgram (p : CNOTProgram I J)
-    (h : ∀ x y w, CNOTProgram.run p (x, y, w) = (x, y + T x, w)) : CleanAddition T (J ⊕ J) where
-  layers := p.emit
-  valid := CNOTProgram.emit_valid p
-  run x y := by
-    rw [CNOTProgram.run_emit]
-    change CNOTProgram.stateEquiv.symm (CNOTProgram.run p (x, y, 0, 0)) = additionWord x (y + T x) 0
-    rw [h]
-    funext s
-    rcases s with a | b | c | d <;> rfl
-
-theorem ofBankProgram_resources (p : CNOTProgram I J)
-    (h : ∀ x y w, CNOTProgram.run p (x, y, w) = (x, y + T x, w)) :
-    (ofBankProgram p h).layers.flatten.length = p.gateCount ∧ (ofBankProgram p h).layers.length = p.length :=
-  ⟨CNOTProgram.emit_gateCount p, CNOTProgram.emit_depth p⟩
-
-end BankPrograms
 
 end CleanAddition
 

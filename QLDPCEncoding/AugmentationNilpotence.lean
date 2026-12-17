@@ -1,4 +1,4 @@
-import QLDPCEncoding.Period
+import QLDPCEncoding.BinaryAugmentation
 import Mathlib.GroupTheory.PGroup
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.Dimension.Finite

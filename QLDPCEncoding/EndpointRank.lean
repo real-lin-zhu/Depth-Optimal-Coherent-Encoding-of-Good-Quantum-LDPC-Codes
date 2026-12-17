@@ -77,13 +77,6 @@ theorem dyadic_period_of_augmentationIdeal_power
     ← Nat.add_sub_of_le hj, pow_add, pow_eq_zero_of_augmentationIdeal_power K hK ell h,
     zero_mul, add_zero]
 
-theorem dyadic_period_of_augmentation
-    (hG : IsPGroup 2 G) (K : Matrix I I (MonoidAlgebra Bit G))
-    (hK : K.map (augmentation (E := G)) = 0) (j : ℕ)
-    (hj : Nat.card G ≤ 2 ^ j) :
-    (1 + K) ^ (2 ^ j : ℕ) = 1 :=
-  dyadic_period_of_augmentationIdeal_power K hK _ j (augmentationIdeal_pow_card_eq_bot hG) hj
-
 /-- Proposition on endpoint rank, applied to the stacked group-algebra
 matrix. On the binary side, surjectivity is full row rank. -/
 theorem endpoint_rank_iff_augmentation
@@ -261,12 +254,5 @@ theorem stacked_pivots_fix_complement (hG : IsPGroup 2 G) (A : Matrix I J (Monoi
     (pad * (↑u⁻¹ : Matrix I I (MonoidAlgebra Bit G)) * (pick - A * rest)) i j + rest i j
     from rfl, hs0, zero_add, show rest = 1 - pad * pick from rfl, Matrix.sub_apply, hr0, sub_zero]
 
-/-- The two parts of the full-rank stack can be placed on disjoint pivots. -/
-theorem stacked_pivots_of_augmentation (hG : IsPGroup 2 G) (A : Matrix I J (MonoidAlgebra Bit G))
-    (hA : Function.Surjective (A.map (augmentation (E := G))).mulVec) :
-    ∃ (columns : I ↪ J) (Q : Matrix J J (MonoidAlgebra Bit G)),
-      IsUnit Q ∧ A * Q = pivotProjection columns := by
-  obtain ⟨columns, Q, hQ, hproj, _⟩ := stacked_pivots_fix_complement hG A hA
-  exact ⟨columns, Q, hQ, hproj⟩
 
 end QLDPCEncoding

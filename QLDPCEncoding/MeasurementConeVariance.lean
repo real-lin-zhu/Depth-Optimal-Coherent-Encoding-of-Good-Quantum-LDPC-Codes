@@ -1,4 +1,3 @@
-import QLDPCEncoding.MeasuredLightCones
 import QLDPCEncoding.MeasurementVarianceOperator
 
 /-!
@@ -98,19 +97,6 @@ theorem measurementVariance_le_cones
         diagonalObservable_norm_bound readout ψ _ (Nat.cast_nonneg (cone ∩ measured).card) hdiff)
   exact (measurementVariance_le_transported_departures input readout U f).trans
     (Finset.sum_le_sum fun q _ => perSite q)
-
-/-- In a matching circuit the cone squares are bounded by the number
-of retained sites times eight to the circuit depth. -/
-theorem measurementVariance_le_forward_cones
-    (input readout : OrthonormalBasis (Bits I) ℂ H) (U : H ≃ₗᵢ[ℂ] H)
-    (layers : List (Equiv.Perm I)) (measured : Finset I) (f : Bits I → ℝ)
-    (hL : ∀ a b, |f a - f b| ≤ ((measured.filter fun j => a j ≠ b j).card : ℝ))
-    (hcone : ∀ q a b, (∃ j ∉ lightCone layers {q}, a j ≠ b j) →
-      inner ℂ (readout a) (outputDeparture input U q (readout b)) = 0) :
-    measurementVariance (vectorMeasurementProbability readout (U (input 0))) f ≤
-      (2 ^ (3 * layers.length) * measured.card : ℕ) := by
-  exact (measurementVariance_le_cones input readout U (fun q => lightCone layers {q}) measured f hL hcone).trans
-    (by exact_mod_cast sum_measuredLightCones_sq_le layers measured)
 
 end
 

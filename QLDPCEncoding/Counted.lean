@@ -1,6 +1,5 @@
 import Init.Data.List.Lemmas
 import Init.Data.List.Nat.Sum
-import Init.Data.Vector.Lemmas
 
 /-!
 # Work annotations for finite scans
@@ -88,24 +87,6 @@ theorem scan_work_le (xs : List γ) (f : γ → Counted β) (bound : Nat)
     (scan xs f).work ≤ xs.length * bound := by
   have hs := scan_work_le_sum xs f (fun _ => bound) h
   simpa only [List.map_const', List.sum_replicate_nat] using hs
-
-/-- Materialize a fixed-size array and add the charges of its entries. -/
-def vector {n : Nat} (f : Fin n → Counted α) : Counted (Vector α n) :=
-  let entries := Vector.ofFn f
-  ⟨entries.map Counted.value, ((List.finRange n).map fun i => (entries[i.val]).work).sum⟩
-
-@[simp] theorem vector_get {n : Nat} (f : Fin n → Counted α) (i : Fin n) :
-    (vector f).value[i.val] = (f i).value := by
-  simp [vector]
-
-theorem vector_work {n : Nat} (f : Fin n → Counted α) :
-    (vector f).work = ((List.finRange n).map fun i => (f i).work).sum := by
-  simp only [vector, Vector.getElem_ofFn]
-
-theorem vector_work_le {n : Nat} (f : Fin n → Counted α) (bound : Nat) (h : ∀ i, (f i).work ≤ bound) :
-    (vector f).work ≤ n * bound := by
-  have hs := scan_work_le (List.finRange n) f bound (fun i _ => h i)
-  simpa only [vector_work, scan_work, List.length_finRange] using hs
 
 end Counted
 

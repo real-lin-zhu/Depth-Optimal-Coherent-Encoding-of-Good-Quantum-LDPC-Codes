@@ -1,12 +1,7 @@
 import QLDPCEncoding.Algebra
 
-/-!
-# Periodic inverse addition
 
-Two passes through the reversible bank round of Section 3 cancel the
-unknown work value. The lower-left block of a dyadic power is proved here
-over an arbitrary binary module, so it also applies to the right action.
--/
+/-! Dyadic readout of the reversible round from Appendix D.2. -/
 
 namespace QLDPCEncoding
 
@@ -118,19 +113,5 @@ theorem borrowedAdd_dyadic (U : Module.End Bit B) (j : ℕ) (load target : B)
     map_add, Prod.snd_add]
   rw [add_assoc, add_right_comm (traverse U (2 ^ j) work).2, binary_add_self, zero_add,
     traverse_apply, dyadic_readout]
-
-/-- A period of the normalized pivot gives the inverse of the original pivot
-on every load, including when the target and both work banks already hold data. -/
-theorem borrowedInverse
-    (M N : B ≃ₗ[Bit] B) (W : A →ₗ[Bit] B) (j : ℕ)
-    (hperiod : (N.toLinearMap * M.toLinearMap) ^ (2 ^ j : ℕ) = 1)
-    (input : A) (target : B) (work : B × B) :
-    borrowedAdd (N.toLinearMap * M.toLinearMap) (2 ^ j) (N (W input)) target work =
-      (target + M.symm (W input), work) := by
-  rw [borrowedAdd_dyadic]
-  have h := predecessor_pow_mul _ (pow_pos (by decide : 0 < (2 : ℕ)) j) hperiod
-  have hx := congrArg (fun L : Module.End Bit B => L (M.symm (W input))) h
-  simpa only [Module.End.mul_apply, Module.End.one_apply, LinearEquiv.coe_coe,
-    LinearEquiv.apply_symm_apply] using congrArg (fun x => (target + x, work)) hx
 
 end QLDPCEncoding

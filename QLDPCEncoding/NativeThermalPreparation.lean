@@ -1,5 +1,5 @@
 import QLDPCEncoding.GibbsInputPurification
-import QLDPCEncoding.NativeThermalResources
+import QLDPCEncoding.NativeThermalCircuit
 import QEC.Semantics.ErrorCorrection.ReferenceDecoupling
 
 /-!
@@ -81,46 +81,52 @@ def nativeScheduledGibbsOutput (gap : Σs → ℝ) (β : ℝ) (init : List (List
   eraseAuxiliaryOperator P Q (nativeScheduledThermalUnitary P Q KA KB init writer erase)
     (partialTraceRightRaw Input Input ((InnerProductSpace.rankOne ℂ v v).toLinearMap))
 
-/-- Exact scheduled preparation including the rotations, copy layer,
-and all discarded wires. -/
-def HasNativeScheduledGibbsPreparation (gap : Σs → ℝ) (β : ℝ) : Prop :=
+/-- Lemma 11 and Theorem 5, keeping the costs of the two variable circuits
+explicit. The erasure schedule is independent of the temperature. -/
+theorem scheduledGibbsFromWriter (init : List (List (CNOT (Face A A G))))
+    (writer : NativePauliWriteCircuit P Q KA KB)
+    (hi : CNOT.linearRun init.flatten = (systematicNormalizer P Q).symm.toLinearMap) :
     let n := Fintype.card (Face A A G)
-    let Δ := Fintype.card A
-    let r := Fintype.card C
-    let kA := Fintype.card E
-    let kB := Fintype.card F
-    let scale := (3 + 4 * r) * (Nat.log 2 n + 1)
-    let X := (NormedSpace.exp ((-β : ℂ) • LinearMap.toContinuousLinearMap (nativeHamiltonian Hz Hx gap))).toLinearMap
-    ∃ (init : List (List (CNOT (Face A A G)))) (writer : NativePauliWriteCircuit P Q KA KB)
-      (erase : List (List (CheckExtractionGate Flags (Face A A G)))),
-      CNOT.ValidLayers init ∧ CNOT.ValidLayers [gibbsCopyLayer (ι := Σs ⊕ Λ)] ∧
+    let w := Fintype.card A * Fintype.card A
+    let d := 2 * Fintype.card E * Fintype.card C + 2 * Fintype.card C * Fintype.card F
+    ∃ erase : List (List (CheckExtractionGate Flags (Face A A G))),
       (∀ layer ∈ erase, layer.Pairwise (fun g h => Disjoint g.wires h.wires)) ∧
-      nativeScheduledGibbsOutput P Q KA KB gap β init writer erase = ((LinearMap.trace ℂ Data X).re : ℂ)⁻¹ • X ∧
+      nativeScheduledThermalUnitary P Q KA KB init writer erase =
+        (TensorProduct.mk ℂ FlagRegister Data (ket Flags 0)).comp
+          (nativeSyndromeUnitary P Q KA KB).toLinearEquiv.toLinearMap ∧
+      CNOT.ValidLayers [gibbsCopyLayer (ι := Σs ⊕ Λ)] ∧
       Fintype.card (Σs ⊕ Λ) + (gibbsCopyLayer (ι := Σs ⊕ Λ)).length +
-        (Nat.card (systematicXSites P Q) + init.flatten.length + writer.gateCount + erase.flatten.length) ≤
-          thermalGateConstant Δ r kA kB * scale * n + 2 * n ∧
-      (1 + init.length + writer.depth + erase.length) + 2 ≤ thermalDepthConstant Δ r kA kB * scale + 2 ∧
-      Fintype.card Flags + Fintype.card (Σs ⊕ Λ) ≤ 11 * n
-
-/-- At fixed local degree the preparation uses the checked Clifford
-schedule plus one rotation and one copy gate per input site. -/
-theorem exists_nativeScheduledGibbsPreparation (hG : IsPGroup 2 G) (V : Subgroup G)
-    (hV : ∀ e : V, e ^ 2 = 1) (hIndex : Nat.card (G ⧸ V) ≤ Nat.log 2 (Nat.card G)) (gap : Σs → ℝ) (β : ℝ) :
-    HasNativeScheduledGibbsPreparation P Q KA KB gap β := by
-  unfold HasNativeScheduledGibbsPreparation
-  obtain ⟨init, writer, erase, hv, he, hsem, hg, hd, hw⟩ := exists_nativeLogarithmicThermalCircuit P Q KA KB hG V hV hIndex
+        Nat.card (systematicXSites P Q) + erase.flatten.length ≤ (w + 5) * n ∧
+      3 + erase.length ≤ 3 + (w + 2) * (w * d + 1) ∧
+      Fintype.card Flags + Fintype.card (Σs ⊕ Λ) ≤ (11+4*Fintype.card A) * n ∧
+      ∀ (gap : Σs → ℝ) (β : ℝ),
+        let X := (NormedSpace.exp ((-β : ℂ) • LinearMap.toContinuousLinearMap
+          (nativeHamiltonian Hz Hx gap))).toLinearMap
+        nativeScheduledGibbsOutput P Q KA KB gap β init writer erase =
+          ((LinearMap.trace ℂ Data X).re : ℂ)⁻¹ • X := by
+  intro n w d
+  obtain ⟨erase, hv, hs, hg, hd⟩ := exists_nativeScheduledWriteErase P Q KA KB writer
+  rw [← nativeScheduledThermalUnitary_eq P Q KA KB init writer erase hi] at hs
   have hc := gibbsCopyLayer_resources (ι := Σs ⊕ Λ)
-  have hn : Fintype.card (Σs ⊕ Λ) = Fintype.card (Face A A G) := by
-    rw [Fintype.card_sum]
-    exact nativeSyndromeInput_card P Q KA KB
-  refine ⟨init, writer, erase, hv, hc.1, he, ?_, ?_, Nat.add_le_add_right hd _, ?_⟩
-  · dsimp only [nativeScheduledGibbsOutput]
-    rw [gibbsInputPurification_discard (thermalInputGaps P Q gap) β, eraseAuxiliaryOperator_eq P Q KA KB _ hsem]
+  have hn := nativeSyndromeInput_card P Q KA KB
+  have hn' : Fintype.card (Σs ⊕ Λ) = n := by rw [Fintype.card_sum]; exact hn
+  refine ⟨erase, hv, hs, hc.1, ?_, Nat.add_le_add_left hd _, ?_, ?_⟩
+  · have hx : Nat.card (systematicXSites P Q) ≤ n := by
+      unfold n
+      rw [← Nat.card_eq_fintype_card]
+      exact Nat.card_le_card_of_injective _ Subtype.val_injective
+    have he := hg.trans (Nat.mul_le_mul_left (w + 2)
+      (show Fintype.card Σs ≤ n from (Nat.le_add_right _ _).trans_eq hn))
+    rw [hc.2, hn', show (w+5)*n = (w+2)*n + 3*n by ring]
+    omega
+  · have hw : Fintype.card Flags ≤ (10+2*Fintype.card A+2*Fintype.card A) * n := nativeScheduledCleanWires_le P Q KA KB
+    simp only [add_mul,mul_assoc] at hw ⊢
+    omega
+  · intro gap β
+    dsimp only [nativeScheduledGibbsOutput]
+    rw [gibbsInputPurification_discard (thermalInputGaps P Q gap) β,
+      eraseAuxiliaryOperator_eq P Q KA KB _ hs]
     exact coherentThermalOutput_normalized_exp P Q KA KB gap β
-  · rw [hc.2, hn]
-    omega
-  · rw [hn]
-    omega
 
 end
 

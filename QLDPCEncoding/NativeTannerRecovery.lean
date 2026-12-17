@@ -54,16 +54,6 @@ theorem nativeZCheck_localized (u : Bits (Face A B G)) (k : Bool × Face E D G) 
 
 variable [DecidableEq A] [DecidableEq B]
 
-def nativeXSequentialCorrection
-    (allowed : List (VertexMove (G := G) (parityCheckRowCode H.mulVecLin) (parityCheckKernelCode J.mulVecLin)))
-    (reported : Bits (Bool × Face E D G)) : Bits (Face A B G) :=
-  measuredSequentialCorrection L R allowed true (nativeZChecks L R H J KA) nativeZCheckVertex reported
-
-def nativeZSequentialCorrection
-    (allowed : List (VertexMove (G := G) (parityCheckKernelCode H.mulVecLin) (parityCheckRowCode J.mulVecLin)))
-    (reported : Bits (Bool × Face C F G)) : Bits (Face A B G) :=
-  measuredSequentialCorrection L R allowed false (nativeXChecks L R H J KB) nativeXCheckVertex reported
-
 def nativeXWorklistCorrection
     (order : List (LocalMove (parityCheckRowCode H.mulVecLin) (parityCheckKernelCode J.mulVecLin)))
     (reported : Bits (Bool × Face E D G)) : Bits (Face A B G) :=
@@ -132,44 +122,6 @@ private theorem nativeZ_recovery_checks :
     exact extendCorner_mem_nativeZRows L R H J KA v (Bool.eq_true_of_not_eq_false hv) hz
 
 variable [DecidableEq C] [DecidableEq D] [Nonempty A] [Nonempty B]
-
-theorem nativeX_sequentialRecovery (N : NativeNormalization L R H J)
-    (allowed : List (VertexMove (G := G) (parityCheckRowCode H.mulVecLin) (parityCheckKernelCode J.mulVecLin)))
-    (hwhole : ∀ m, m ∈ allowed) (reported : Bits (Bool × Face E D G)) (e : Bits (Face A B G))
-    {ρ lam : ℝ} (hΔ : Fintype.card B = Fintype.card A) (hρ : 0 < ρ) (hlam : 0 ≤ lam)
-    (hL : WalkNormBound (leftSteps L) lam) (hR : WalkNormBound (rightSteps R) lam)
-    (he : HasProductExpansion (parityCheckRowCode H.mulVecLin) (parityCheckKernelCode J.mulVecLin) (ρ * Fintype.card A))
-    (hγ : 0 < spectralMargin (ρ / 2) lam) :
-    let Δ : ℝ := Fintype.card A
-    let a := ρ / 2
-    let t := HammingWeight (reported + nativeZChecks L R H J KA e)
-    let S := (parityCheckRowCode (nativeXChecks L R H J KB)).carrier.toAddSubgroup
-    let w := cosetWeight HammingWeight S e
-    (4 / (ρ * Δ) + 4 * Δ) * w + 2 * Δ ^ 3 * t ≤ spectralMargin a lam * Fintype.card G / (2 * quadraticCoefficient a Δ) →
-    (cosetWeight HammingWeight S (e + nativeXSequentialCorrection L R H J KA allowed reported) : ℝ) ≤
-      Δ ^ 2 * (1 + 2 * (4 * a + 8) / spectralMargin a lam) * t := by
-  obtain ⟨hzero, hlocal, hstab⟩ := nativeX_recovery_checks L R H J KA KB
-  exact measuredSequentialCorrection_residual L R allowed hwhole true (nativeZChecks L R H J KA) nativeZCheckVertex reported e
-    hΔ hρ hlam hL hR he hγ (N.nativeZChecks_surjective KA) hzero (nativeZCheck_localized L R H J KA) hlocal hstab
-
-theorem nativeZ_sequentialRecovery (N : NativeNormalization L R H J)
-    (allowed : List (VertexMove (G := G) (parityCheckKernelCode H.mulVecLin) (parityCheckRowCode J.mulVecLin)))
-    (hwhole : ∀ m, m ∈ allowed) (reported : Bits (Bool × Face C F G)) (e : Bits (Face A B G))
-    {ρ lam : ℝ} (hΔ : Fintype.card B = Fintype.card A) (hρ : 0 < ρ) (hlam : 0 ≤ lam)
-    (hL : WalkNormBound (leftSteps L) lam) (hR : WalkNormBound (rightSteps R) lam)
-    (he : HasProductExpansion (parityCheckKernelCode H.mulVecLin) (parityCheckRowCode J.mulVecLin) (ρ * Fintype.card A))
-    (hγ : 0 < spectralMargin (ρ / 2) lam) :
-    let Δ : ℝ := Fintype.card A
-    let a := ρ / 2
-    let t := HammingWeight (reported + nativeXChecks L R H J KB e)
-    let S := (parityCheckRowCode (nativeZChecks L R H J KA)).carrier.toAddSubgroup
-    let w := cosetWeight HammingWeight S e
-    (4 / (ρ * Δ) + 4 * Δ) * w + 2 * Δ ^ 3 * t ≤ spectralMargin a lam * Fintype.card G / (2 * quadraticCoefficient a Δ) →
-    (cosetWeight HammingWeight S (e + nativeZSequentialCorrection L R H J KB allowed reported) : ℝ) ≤
-      Δ ^ 2 * (1 + 2 * (4 * a + 8) / spectralMargin a lam) * t := by
-  obtain ⟨hzero, hlocal, hstab⟩ := nativeZ_recovery_checks L R H J KA KB
-  exact measuredSequentialCorrection_residual L R allowed hwhole false (nativeXChecks L R H J KB) nativeXCheckVertex reported e
-    hΔ hρ hlam hL hR he hγ (N.nativeXChecks_surjective KB) hzero (nativeXCheck_localized L R H J KB) hlocal hstab
 
 theorem nativeX_worklistRecovery (N : NativeNormalization L R H J)
     (order : List (LocalMove (parityCheckRowCode H.mulVecLin) (parityCheckKernelCode J.mulVecLin)))

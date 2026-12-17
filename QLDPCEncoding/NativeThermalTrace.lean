@@ -1,5 +1,5 @@
 import QLDPCEncoding.NativeThermalEnergy
-import QLDPCEncoding.Thermalization
+import QLDPCEncoding.TraceDistance
 
 /-!
 # Energy of a state close to the native Gibbs state

@@ -1,5 +1,5 @@
 import QLDPCEncoding.NativeTranslationBounds
-import QLDPCEncoding.PairedLines
+import QLDPCEncoding.LineUpdate
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
@@ -143,38 +143,8 @@ theorem two_pivots_fit : 2 * Fintype.card J ≤ Fintype.card A := by
   rw [Finset.card_union_of_disjoint hd] at hn
   simpa only [s, t, Finset.card_map, Finset.card_univ, two_mul] using hn
 
-/-- Both work banks fit on one partner line in the original block. -/
-def borrowBanks : Bool × (J × G) ↪ (↥P.inputLabels × G) ⊕ (J × G) := by
-  apply borrowLayout
-  have h := P.two_pivots_fit
-  have hj : Fintype.card J ≤ Fintype.card A := by omega
-  rw [Fintype.card_prod, Fintype.card_prod, P.inputLabels_card, ← add_mul, Nat.sub_add_cancel hj,
-    ← mul_assoc]
-  exact Nat.mul_le_mul_right (Fintype.card G) h
-
 def loadBlock : Matrix J (↥P.inputLabels) (MonoidAlgebra Bit G) :=
   normalizedShiftedBlock L H (P.localChange.val.submatrix id Subtype.val)
-
-variable [DecidableEq G]
-
-def inverseProgram (T : ℕ) : CNOTProgram (↥P.inputLabels × G) (J × G) :=
-  CNOTProgram.translationInverseAdder P.pivot P.loadBlock T
-
-theorem run_inverseProgram (hG : IsPGroup 2 G) (j : ℕ)
-    (h : inversePeriodBound G (Fintype.card J) (2 ^ j))
-    (x : Line (↥P.inputLabels) G) (y : Line J G) (w : Line J G × Line J G) :
-    CNOTProgram.run (P.inverseProgram (2 ^ j)) (x, y, w) =
-      (x, y + regularLine (P.pivot⁻¹).val (regularLine P.loadBlock x), w) :=
-  CNOTProgram.run_translationInverseAdder P.pivot P.loadBlock hG j h x y w
-
-theorem inverseProgram_resources (T : ℕ) :
-    let cU := Fintype.card J * Fintype.card J * Fintype.card A
-    let cV := Fintype.card J * (Fintype.card A - Fintype.card J) * Fintype.card A
-    (P.inverseProgram T).gateCount ≤ (4 * T * cU + 2 * cV + 2 * Fintype.card J) * Fintype.card G ∧
-    (P.inverseProgram T).length ≤ 4 * T * cU + 2 * cV + 2 := by
-  simpa only [inverseProgram, loadBlock, P.inputLabels_card] using
-    CNOTProgram.translationInverseAdder_resources L H (P.localChange.val.submatrix id P.second)
-      (P.localChange.val.submatrix id (fun a : ↥P.inputLabels => a.val)) P.pivot P.pivot_eq T
 
 end SystematicNativePivot
 

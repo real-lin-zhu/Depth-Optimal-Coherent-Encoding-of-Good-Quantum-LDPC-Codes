@@ -1,4 +1,4 @@
-import QLDPCEncoding.Thermalization
+import QLDPCEncoding.TraceDistance
 import Mathlib.Analysis.InnerProductSpace.Trace
 
 /-!
